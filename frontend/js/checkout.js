@@ -105,6 +105,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     await refreshTotals();
   } catch (e) { toast(e.message, 'err'); }
 
+  // Chọn "Chuyển khoản" thì hiện tài khoản của cửa hàng ngay tại trang thanh toán
+  $('#bankBox').innerHTML = bankInfoHtml('Mã đơn hàng (hiện ở trang Đơn hàng của tôi sau khi đặt)');
+  form.querySelectorAll('[name=paymentMethod]').forEach((r) => (r.onchange = () => $('#bankBox').classList.toggle('hidden', form.paymentMethod.value !== 'BANKING')));
+
   $('#applyCode').onclick = () => useCode($('#discountCode').value.trim().toUpperCase());
 
   form.onsubmit = async (e) => {

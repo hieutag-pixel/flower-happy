@@ -51,6 +51,18 @@ const stars = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n
 const priceOf = (p) => (p.salePrice != null && p.salePrice < p.originalPrice ? p.salePrice : p.originalPrice);
 
 const ORDER_STATUS = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', shipping: 'Đang giao', completed: 'Hoàn thành', cancelled: 'Đã huỷ' };
+// Tài khoản nhận chuyển khoản của cửa hàng (dữ liệu mẫu - đổi thành tài khoản thật trước khi dùng)
+const BANK_INFO = { bank: 'Ngân hàng (cập nhật)', account: 'Số tài khoản (cập nhật)', owner: 'Chủ tài khoản (cập nhật)' };
+// Khung hướng dẫn chuyển khoản. content: nội dung chuyển khoản (mã đơn); amount: số tiền cần chuyển (nếu đã biết)
+function bankInfoHtml(content, amount) {
+  return `<div class="bank-box"><b>Thông tin chuyển khoản</b>
+    <div>Ngân hàng: <b>${esc(BANK_INFO.bank)}</b></div>
+    <div>Số tài khoản: <b>${esc(BANK_INFO.account)}</b></div>
+    <div>Chủ tài khoản: <b>${esc(BANK_INFO.owner)}</b></div>
+    ${amount != null ? `<div>Số tiền: <b>${money(amount)}</b></div>` : ''}
+    <div>Nội dung: <b>${esc(content)}</b></div>
+    <div class="hint">Cửa hàng xác nhận thanh toán sau khi nhận được tiền.</div></div>`;
+}
 const PAYMENT = { COD: 'Thanh toán khi nhận hàng', BANKING: 'Chuyển khoản', MOMO: 'Ví MoMo' };
 const REQUEST_STATUS = {
   none: '',

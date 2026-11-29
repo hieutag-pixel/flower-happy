@@ -37,6 +37,7 @@ async function loadOrders() {
         ${o.cardMessage ? `<br>Lời nhắn thiệp: “${esc(o.cardMessage)}”` : ''}
         ${o.cancelReason ? `<br>Lý do huỷ: ${esc(o.cancelReason)}` : ''}
       </div>
+      ${o.paymentMethod === 'BANKING' && o.paymentStatus !== 'paid' && !['cancelled', 'completed'].includes(o.status) ? bankInfoHtml(o.code, o.total) : ''}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:8px">
         <div>Tạm tính ${money(o.subTotal)} + Ship ${money(o.shippingFee)}${o.discountAmount ? ` − Giảm ${money(o.discountAmount)} (${o.discountCode})` : ''}${o.requestFeeTotal ? ` + Phụ thu yêu cầu ${money(o.requestFeeTotal)}` : ''}
           = <b class="price">${money(o.total)}</b></div>

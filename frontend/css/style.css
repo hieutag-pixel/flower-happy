@@ -307,3 +307,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .order-items td:not(:first-child) { grid-column: 2; }
   .order-items td:empty { display: none; }
 }
+
+/* Khung thông tin chuyển khoản (trang thanh toán và đơn hàng) */
+.bank-box { background: var(--cream); border-radius: 10px; padding: 12px 14px; margin-top: 10px; font-size: 14px; line-height: 1.7; }
