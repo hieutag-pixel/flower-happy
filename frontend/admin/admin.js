@@ -123,8 +123,8 @@ function quoteBox(o, i) {
   const canQuote = o.status === 'pending' && OPEN_REQUEST.includes(i.requestStatus);
   return `<div class="request-box">
     <div><b>Yêu cầu của khách:</b> ${esc(i.customerRequest)} <span class="status ${i.requestStatus}">${REQUEST_STATUS[i.requestStatus]}</span></div>
-    ${i.requestStatus !== 'waiting_quote' ? `<div>Phụ thu đã báo: <b>${money(i.requestFee)}</b>${i.adminNote ? ` – ${esc(i.adminNote)}` : ''}</div>` : ''}
-    ${canQuote ? `<div class="quote-form">
+    ${i.requestStatus !== 'waiting_quote' ? `<div>Phụ thu đã báo (cho cả ${i.quantity} sản phẩm của dòng này): <b>${money(i.requestFee)}</b>${i.adminNote ? ` – ${esc(i.adminNote)}` : ''}</div>` : ''}
+    ${canQuote ? `<div class="hint">Phụ thu tính một lần cho cả dòng (${i.quantity} sản phẩm), không nhân theo số lượng.</div><div class="quote-form">
       <input type="number" min="0" step="1000" id="fee-${i._id}" value="${i.requestFee || 0}" placeholder="Phụ thu (đ)" title="Phụ thu cho cả dòng sản phẩm">
       <input id="note-${i._id}" value="${esc(i.adminNote || '')}" placeholder="Ghi chú cho khách (VD: thiệp A5 + giấy gói kem)">
       <button type="button" class="btn btn-sm" onclick="sendQuote('${o._id}','${i._id}')">${i.requestStatus === 'quoted' ? 'Gửi lại báo giá' : 'Gửi báo giá'}</button></div>` : ''}

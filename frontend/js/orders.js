@@ -7,7 +7,7 @@ function requestHtml(o, i) {
   const canAnswer = o.status === 'pending' && i.requestStatus === 'quoted';
   return `<div class="request-box">
     <div>Yêu cầu: ${esc(i.customerRequest)} <span class="status ${i.requestStatus}">${REQUEST_STATUS[i.requestStatus]}</span></div>
-    ${['quoted', 'accepted'].includes(i.requestStatus) ? `<div style="margin-top:4px">Phụ thu cửa hàng báo: <b>${money(i.requestFee)}</b>${i.adminNote ? ` – ${esc(i.adminNote)}` : ''}</div>` : ''}
+    ${['quoted', 'accepted'].includes(i.requestStatus) ? `<div style="margin-top:4px">Phụ thu cửa hàng báo${i.quantity > 1 ? ` cho cả ${i.quantity} sản phẩm` : ''}: <b>${money(i.requestFee)}</b>${i.adminNote ? ` – ${esc(i.adminNote)}` : ''}</div>` : ''}
     ${i.requestStatus === 'rejected' && i.adminNote ? `<div class="hint">Ghi chú cửa hàng: ${esc(i.adminNote)}</div>` : ''}
     ${i.requestStatus === 'waiting_quote' ? '<div class="hint">Cửa hàng sẽ báo giá phụ thu (nếu có) trước khi xác nhận đơn.</div>' : ''}
     ${canAnswer ? `<div class="hint">Nếu đồng ý, tổng đơn sẽ là <b>${money(o.total + i.requestFee)}</b>. Nếu từ chối, cửa hàng làm theo mẫu gốc.</div>
