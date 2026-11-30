@@ -117,6 +117,10 @@ exports.create = asyncHandler(async (req, res) => {
   const paymentMethod = req.body.paymentMethod || 'COD';
   if (!receiverName || !receiverPhone || !shippingAddress) throw new AppError('Vui lòng nhập đủ thông tin người nhận');
   if (!/^0\d{9}$/.test(String(receiverPhone).trim())) throw new AppError('Số điện thoại người nhận không hợp lệ (10 số, bắt đầu bằng 0)');
+  // Ngày giao bắt buộc và không được ở quá khứ (so theo ngày ở giờ Việt Nam)
+  if (!deliveryDate || Number.isNaN(new Date(deliveryDate).getTime())) throw new AppError('Vui lòng chọn ngày giao hàng');
+  const todayVN = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+  if (new Date(deliveryDate).toISOString().slice(0, 10) < todayVN) throw new AppError('Ngày giao không được ở quá khứ');
 
   const cartDoc = await getOrCreateCart(req.user._id);
   const cart = await buildCartResponse(cartDoc);
