@@ -326,9 +326,12 @@ exports.adminQuote = asyncHandler(async (req, res) => {
   if (!['waiting_quote', 'quoted'].includes(item.requestStatus))
     throw new AppError('Sản phẩm này không có yêu cầu cần báo giá hoặc khách đã trả lời');
 
-  const fee = Number(req.body.requestFee);
-  if (!Number.isFinite(fee) || fee < 0) throw new AppError('Phụ thu phải là số không âm');
-  item.requestFee = Math.round(fee);
+  const rawFee = req.body.requestFee;
+  if (rawFee === undefined || rawFee === null || String(rawFee).trim() === '')
+    throw new AppError('Vui lòng nhập số tiền phụ thu (nhập 0 nếu không tính thêm)');
+  const fee = Number(rawFee);
+  if (!Number.isInteger(fee) || fee < 0) throw new AppError('Phụ thu phải là số nguyên không âm');
+  item.requestFee = fee;
   item.adminNote = String(req.body.adminNote || '').trim().slice(0, 500);
   item.requestStatus = 'quoted';
 

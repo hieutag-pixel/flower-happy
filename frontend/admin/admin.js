@@ -125,16 +125,20 @@ function quoteBox(o, i) {
     <div><b>Yêu cầu của khách:</b> ${esc(i.customerRequest)} <span class="status ${i.requestStatus}">${REQUEST_STATUS[i.requestStatus]}</span></div>
     ${i.requestStatus !== 'waiting_quote' ? `<div>Phụ thu đã báo (cho cả ${i.quantity} sản phẩm của dòng này): <b>${money(i.requestFee)}</b>${i.adminNote ? ` – ${esc(i.adminNote)}` : ''}</div>` : ''}
     ${canQuote ? `<div class="hint">Phụ thu tính một lần cho cả dòng (${i.quantity} sản phẩm), không nhân theo số lượng.</div><div class="quote-form">
-      <input type="number" min="0" step="1000" id="fee-${i._id}" value="${i.requestFee || 0}" placeholder="Phụ thu (đ)" title="Phụ thu cho cả dòng sản phẩm">
+      <input type="number" min="0" step="1000" id="fee-${i._id}" value="${i.requestStatus === 'quoted' ? i.requestFee : ''}" placeholder="Phụ thu (đ), nhập 0 nếu không tính thêm" title="Phụ thu cho cả dòng sản phẩm">
       <input id="note-${i._id}" value="${esc(i.adminNote || '')}" placeholder="Ghi chú cho khách (VD: thiệp A5 + giấy gói kem)">
       <button type="button" class="btn btn-sm" onclick="sendQuote('${o._id}','${i._id}')">${i.requestStatus === 'quoted' ? 'Gửi lại báo giá' : 'Gửi báo giá'}</button></div>` : ''}
   </div>`;
 }
 async function sendQuote(orderId, itemId) {
+  // Bắt buộc nhập số tiền (0 nếu không tính thêm) và phải là số nguyên, tránh gửi nhầm báo giá 0đ
+  const raw = $(`#fee-${itemId}`).value.trim();
+  if (raw === '') return toast('Nhập số tiền phụ thu (nhập 0 nếu không tính thêm)', 'err');
+  if (!Number.isInteger(Number(raw)) || Number(raw) < 0) return toast('Phụ thu phải là số nguyên không âm', 'err');
   try {
     const r = await adminApi(`/orders/${orderId}/items/${itemId}/quote`, {
       method: 'PUT',
-      body: { requestFee: Number($(`#fee-${itemId}`).value || 0), adminNote: $(`#note-${itemId}`).value },
+      body: { requestFee: Number(raw), adminNote: $(`#note-${itemId}`).value },
     });
     toast(r.message);
     closeModal();
