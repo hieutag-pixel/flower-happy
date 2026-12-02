@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Address = require('../models/Address');
-const { AppError, asyncHandler } = require('../utils/helpers');
+const { AppError, asyncHandler, isPhone } = require('../utils/helpers');
 
 const signToken = (user) =>
   jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
@@ -12,6 +12,7 @@ const signToken = (user) =>
 exports.register = asyncHandler(async (req, res) => {
   const { fullName, email, password, phone } = req.body;
   if (!fullName || !email || !password) throw new AppError('Vui lòng nhập đủ họ tên, email, mật khẩu');
+  if (phone && !isPhone(phone)) throw new AppError('Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)');
   const exists = await User.findOne({ email: String(email).toLowerCase() });
   if (exists) throw new AppError('Email đã được sử dụng');
   const user = await User.create({ fullName, email, password, phone, role: 'client' });
@@ -37,7 +38,11 @@ exports.me = asyncHandler(async (req, res) => {
 exports.updateMe = asyncHandler(async (req, res) => {
   const { fullName, phone } = req.body;
   if (fullName !== undefined) req.user.fullName = fullName;
-  if (phone !== undefined) req.user.phone = phone;
+  if (phone !== undefined) {
+    // Số điện thoại không bắt buộc, nhưng đã nhập thì phải đúng 10 số bắt đầu bằng 0
+    if (String(phone).trim() && !isPhone(phone)) throw new AppError('Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)');
+    req.user.phone = String(phone).trim();
+  }
   await req.user.save();
   res.json({ success: true, message: 'Cập nhật thông tin thành công', data: req.user });
 });
@@ -60,6 +65,7 @@ exports.listAddresses = asyncHandler(async (req, res) => {
 });
 
 exports.createAddress = asyncHandler(async (req, res) => {
+  if (!isPhone(req.body.receiverPhone)) throw new AppError('Số điện thoại người nhận không hợp lệ (10 số, bắt đầu bằng 0)');
   const count = await Address.countDocuments({ user: req.user._id });
   const isDefault = count === 0 || !!req.body.isDefault;
   if (isDefault) await Address.updateMany({ user: req.user._id }, { isDefault: false });
@@ -70,6 +76,8 @@ exports.createAddress = asyncHandler(async (req, res) => {
 exports.updateAddress = asyncHandler(async (req, res) => {
   const addr = await Address.findOne({ _id: req.params.id, user: req.user._id });
   if (!addr) throw new AppError('Không tìm thấy địa chỉ', 404);
+  if (req.body.receiverPhone !== undefined && !isPhone(req.body.receiverPhone))
+    throw new AppError('Số điện thoại người nhận không hợp lệ (10 số, bắt đầu bằng 0)');
   if (req.body.isDefault) await Address.updateMany({ user: req.user._id }, { isDefault: false });
   ['receiverName', 'receiverPhone', 'province', 'ward', 'detail', 'isDefault'].forEach((k) => {
     if (req.body[k] !== undefined) addr[k] = req.body[k];

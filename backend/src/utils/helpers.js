@@ -77,6 +77,9 @@ const checkDeliveryDate = (deliveryDate, minDaysAhead = 0) => {
     throw new AppError(minDaysAhead ? `Ngày giao sớm nhất là ${minDaysAhead === 1 ? 'ngày mai' : `${minDaysAhead} ngày sau`}` : 'Ngày giao không được ở quá khứ');
 };
 
+// Số điện thoại Việt Nam: 10 số, bắt đầu bằng 0
+const isPhone = (v) => /^0\d{9}$/.test(String(v || '').trim());
+
 // Thông tin người nhận: đủ tên, SĐT 10 số bắt đầu bằng 0, địa chỉ
 const checkReceiver = ({ receiverName, receiverPhone, shippingAddress }) => {
   if (!String(receiverName || '').trim() || !String(receiverPhone || '').trim() || !String(shippingAddress || '').trim())
@@ -86,5 +89,5 @@ const checkReceiver = ({ receiverName, receiverPhone, shippingAddress }) => {
 
 module.exports = {
   AppError, asyncHandler, slugify, escapeRegex, getPaging, orderCodePrefix, orderCode, viSearchRegex,
-  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver,
+  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver, isPhone,
 };
