@@ -62,10 +62,52 @@ module.exports = {
 
   // components: [tên loại hoa, số cành mặc định, cho tăng giảm, (min cành), (max cành)]
   // Không ghi min/max: loại cho tăng giảm lấy min = 1/2 số cành, max = gấp đôi; loại cố định thì min = max = số cành
+  // Ảnh sản phẩm chỉ chụp hoa, không có người. Ảnh do AI tạo (thầy hướng dẫn cho phép), dùng để minh hoạ.
   products: [
+    // 5 sản phẩm thêm ngày 26/11/2026 cho các dịp và kiểu dáng còn ít mẫu (Hộp hoa, Khai trương, Chúc mừng)
+    {
+      name: 'Hộp Hoa Ngọt Ngào',
+      images: ['hop-hoa-ngot-ngao-1.jpg', 'hop-hoa-ngot-ngao-2.jpg'],
+      originalPrice: 820000, salePrice: 750000, stock: 12,
+      categories: ['hop-hoa', 'sinh-nhat', 'tinh-yeu'],
+      components: [['Hoa hồng hồng', 15, true], ['Cẩm chướng', 8, true], ['Hoa baby', 3, true]],
+      description: 'Hộp tròn hồng pastel cắm kín hồng phấn, cẩm chướng và hoa baby, quà sinh nhật xinh xắn cho người thương.',
+    },
+    {
+      name: 'Trái Tim Đỏ',
+      images: ['trai-tim-do-1.jpg', 'trai-tim-do-2.jpg'],
+      originalPrice: 1350000, stock: 6,
+      categories: ['hop-hoa', 'tinh-yeu', 'ky-niem'],
+      components: [['Hoa hồng đỏ', 30, false]],
+      description: 'Hộp hình trái tim xếp kín 30 đoá hồng đỏ, viền ruy băng vàng, dành cho ngày kỷ niệm và Valentine.',
+    },
+    {
+      name: 'Lan Hồ Điệp Thịnh Vượng',
+      images: ['lan-ho-diep-thinh-vuong-1.jpg', 'lan-ho-diep-thinh-vuong-2.jpg'],
+      originalPrice: 2200000, stock: 5,
+      categories: ['binh-hoa', 'khai-truong', 'chuc-mung'],
+      components: [['Lan hồ điệp', 5, false]],
+      description: 'Chậu sứ trắng 5 cành lan hồ điệp hồng tím phủ rêu xanh, sang trọng cho ngày khai trương, tân gia.',
+    },
+    {
+      name: 'Rạng Rỡ',
+      images: ['rang-ro-1.jpg', 'rang-ro-2.jpg'],
+      originalPrice: 650000, salePrice: 590000, stock: 15,
+      categories: ['bo-hoa', 'chuc-mung'],
+      components: [['Hướng dương', 5, true, 3, 9], ['Hoa baby', 3, true], ['Lá bạc', 4, true]],
+      description: 'Bó 5 hướng dương gói giấy kraft, nơ vàng, gửi lời chúc mừng tốt nghiệp, thăng chức.',
+    },
+    {
+      name: 'Giỏ Hồng Phát Tài',
+      images: ['gio-hong-phat-tai-1.jpg', 'gio-hong-phat-tai-2.jpg'],
+      originalPrice: 1150000, stock: 8,
+      categories: ['gio-hoa', 'khai-truong', 'chuc-mung'],
+      components: [['Hoa hồng đỏ', 20, true], ['Đồng tiền', 12, true], ['Lá bạc', 6, true]],
+      description: 'Giỏ mây lớn phối hồng đỏ và đồng tiền vàng, nơ đỏ to, chúc làm ăn phát đạt ngày khai trương.',
+    },
     {
       name: 'Mây Hồng Nhẹ Nhàng',
-      images: ['may-hong-nhe-nhang-1.jpg', 'may-hong-nhe-nhang-2.jpg', 'may-hong-nhe-nhang-3.jpg'],
+      images: ['may-hong-nhe-nhang-1.jpg', 'may-hong-nhe-nhang-3.jpg'],
       originalPrice: 950000, salePrice: 850000, stock: 15,
       categories: ['bo-hoa', 'sinh-nhat', 'ky-niem'],
       components: [['Cẩm tú cầu', 2, false], ['Lan hồ điệp', 3, false], ['Hoa hồng hồng', 10, true]],
@@ -73,7 +115,7 @@ module.exports = {
     },
     {
       name: 'Lux Mica Flower',
-      images: ['lux-mica-flower-1.jpg', 'lux-mica-flower-2.jpg', 'lux-mica-flower-3.jpg'],
+      images: ['lux-mica-flower-1.jpg', 'lux-mica-flower-2.jpg'],
       originalPrice: 1250000, stock: 8,
       categories: ['hop-hoa', 'ky-niem', 'chuc-mung'],
       components: [['Hoa hồng hồng', 12, true], ['Hoa hồng trắng', 6, true], ['Cẩm chướng', 5, true]],
@@ -97,7 +139,7 @@ module.exports = {
     },
     {
       name: 'Điều Thân Thương',
-      images: ['dieu-than-thuong-1.jpg', 'dieu-than-thuong-2.jpg', 'dieu-than-thuong-3.jpg'],
+      images: ['dieu-than-thuong-1.jpg', 'dieu-than-thuong-2.jpg'],
       originalPrice: 720000, stock: 14,
       categories: ['bo-hoa', 'sinh-nhat', 'tinh-yeu'],
       components: [['Hoa hồng đỏ', 5, false], ['Hoa hồng hồng', 10, true], ['Hoa baby', 3, true]],
@@ -129,7 +171,7 @@ module.exports = {
     },
     {
       name: 'Lời Từ Trái Tim',
-      images: ['loi-tu-trai-tim-1.jpg', 'loi-tu-trai-tim-2.jpg', 'loi-tu-trai-tim-3.jpg'],
+      images: ['loi-tu-trai-tim-1.jpg', 'loi-tu-trai-tim-2.jpg'],
       originalPrice: 1500000, salePrice: 1350000, stock: 6,
       categories: ['bo-hoa', 'tinh-yeu', 'ky-niem'],
       components: [['Hoa hồng đỏ', 50, false], ['Lá bạc', 5, true]],
@@ -137,7 +179,7 @@ module.exports = {
     },
     {
       name: 'Yêu Thương Ngọt Ngào',
-      images: ['yeu-thuong-ngot-ngao-1.jpg', 'yeu-thuong-ngot-ngao-2.jpg', 'yeu-thuong-ngot-ngao-3.jpg'],
+      images: ['yeu-thuong-ngot-ngao-1.jpg', 'yeu-thuong-ngot-ngao-2.jpg'],
       originalPrice: 690000, stock: 16,
       categories: ['bo-hoa', 'sinh-nhat', 'tinh-yeu'],
       components: [['Hoa hồng hồng', 12, true], ['Hoa hồng trắng', 6, true], ['Hoa baby', 3, true]],
@@ -169,7 +211,7 @@ module.exports = {
     },
     {
       name: 'Bó Hoa Lavender Khô',
-      images: ['bo-hoa-lavender-kho-1.png', 'bo-hoa-lavender-kho-2.png'],
+      images: ['bo-hoa-lavender-kho-1.png', 'bo-hoa-lavender-kho-2.jpg'],
       originalPrice: 350000, salePrice: 299000, stock: 30,
       categories: ['hoa-kho', 'bo-hoa', 'ky-niem'],
       components: [['Lavender khô', 40, true, 20, 80]],
