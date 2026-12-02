@@ -3,7 +3,8 @@
 
 const TABS = {
   dashboard: ['Báo cáo & thống kê', renderDashboard],
-  orders: ['Quản lý đơn hàng', renderOrders],
+  orders: ['Đơn hàng chính', renderOrders],
+  custom: ['Đơn theo yêu cầu', renderCustomOrders],
   products: ['Quản lý sản phẩm', renderProducts],
   categories: ['Loại sản phẩm (thẻ)', renderCategories],
   flowers: ['Loại hoa', renderFlowers],
@@ -58,19 +59,26 @@ async function renderDashboard() {
     const max = Math.max(...data.revenue.map((r) => r.revenue), 1);
     $('#statBody').innerHTML = `
       <div class="stat-cards">
-        <div class="stat"><small>Doanh thu (đơn hoàn thành)</small><b>${money(s.revenue)}</b></div>
-        <div class="stat"><small>Đơn hoàn thành</small><b>${s.completedOrders}</b></div>
+        <div class="stat"><small>Doanh thu (đơn hoàn thành)</small><b>${money(s.revenue)}</b>
+          <small>Đơn chính ${money(s.shopRevenue)} · Theo yêu cầu ${money(s.customRevenue)}</small></div>
+        <div class="stat"><small>Đơn hoàn thành</small><b>${s.completedOrders + s.completedCustomOrders}</b>
+          <small>${s.completedOrders} đơn chính · ${s.completedCustomOrders} theo yêu cầu</small></div>
         <div class="stat"><small>Khách hàng</small><b>${s.totalUsers}</b></div>
         <div class="stat"><small>Sản phẩm</small><b>${s.totalProducts}</b></div>
         <div class="stat"><small>Mã giảm giá đang chạy</small><b>${s.activeDiscounts}</b></div>
       </div>
       <div class="panel"><h3>Doanh thu</h3>
-        ${data.revenue.length ? `<div class="chart">${data.revenue.map((r) => `<div class="col" title="${r._id}: ${money(r.revenue)} (${r.orders} đơn)">
+        ${data.revenue.length ? `<div class="chart">${data.revenue.map((r) => `<div class="col" title="${r._id}: ${money(r.revenue)} (${r.orders} đơn) – đơn chính ${money(r.shopRevenue)}, theo yêu cầu ${money(r.customRevenue)}">
           <div class="fill" style="height:${(r.revenue / max) * 100}%"></div><div class="lbl">${r._id.slice(data.range.period === 'day' ? 5 : 0)}</div></div>`).join('')}</div>`
           : '<p class="muted">Chưa có doanh thu trong khoảng thời gian này.</p>'}
       </div>
-      <div class="stat-cards" style="margin-top:20px">
+      <h3 style="margin-top:20px">Đơn hàng chính theo trạng thái</h3>
+      <div class="stat-cards">
         ${Object.entries(ORDER_STATUS).map(([k, v]) => `<div class="stat"><small>${v}</small><b>${data.statusCount[k] || 0}</b></div>`).join('')}
+      </div>
+      <h3>Đơn theo yêu cầu theo trạng thái</h3>
+      <div class="stat-cards">
+        ${Object.entries(CUSTOM_STATUS).map(([k, v]) => `<div class="stat"><small>${v}</small><b>${data.customStatusCount[k] || 0}</b></div>`).join('')}
       </div>
       <div class="grid2">
         <div class="panel"><h3>Top bán chạy</h3><table class="table">
@@ -85,8 +93,6 @@ async function renderDashboard() {
 
 // ================= ĐƠN HÀNG =================
 const NEXT = { pending: ['confirmed', 'cancelled'], confirmed: ['shipping', 'cancelled'], shipping: ['completed', 'cancelled'], completed: [], cancelled: [] };
-// Yêu cầu của khách chưa chốt (chưa báo giá / khách chưa trả lời) -> chưa cho xác nhận đơn
-const OPEN_REQUEST = ['waiting_quote', 'quoted'];
 let orderPage = 1;
 async function renderOrders(page = orderPage) {
   if (!$('#oq')) {
@@ -94,65 +100,27 @@ async function renderOrders(page = orderPage) {
     view().innerHTML = `<div class="bar"><input id="oq" class="grow" placeholder="Tìm mã đơn, tên, SĐT người nhận">
       <select id="ost"><option value="">Tất cả trạng thái</option>${Object.entries(ORDER_STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       <select id="opay"><option value="">Thanh toán: Tất cả</option><option value="unpaid">Chưa thanh toán</option><option value="paid">Đã thanh toán</option></select>
-      <select id="oreq"><option value="">Yêu cầu KH: Tất cả</option><option value="waiting_quote">Chờ báo giá</option><option value="quoted">Chờ khách trả lời</option></select>
       <select id="osort"><option value="asc">Đặt trước xử lý trước (cũ → mới)</option><option value="desc">Mới nhất trước</option></select>
       <button class="btn btn-sm" id="ofind">Lọc</button></div><div class="panel table-wrap" id="otable"></div><div class="pagination" id="opager"></div>`;
     $('#ofind').onclick = () => renderOrders(1);
-    ['#ost', '#opay', '#oreq', '#osort'].forEach((s) => ($(s).onchange = () => renderOrders(1)));
+    ['#ost', '#opay', '#osort'].forEach((s) => ($(s).onchange = () => renderOrders(1)));
   }
   orderPage = page;
-  const p = new URLSearchParams({ page, q: $('#oq').value, status: $('#ost').value, paymentStatus: $('#opay').value, request: $('#oreq').value, sort: $('#osort').value });
+  const p = new URLSearchParams({ page, q: $('#oq').value, status: $('#ost').value, paymentStatus: $('#opay').value, sort: $('#osort').value });
   const res = await adminApi(`/orders?${p}`);
-  const requestTag = (o) => {
-    if (o.items.some((i) => i.requestStatus === 'waiting_quote')) return '<br><span class="status waiting_quote">Chờ báo giá</span>';
-    if (o.items.some((i) => i.requestStatus === 'quoted')) return '<br><span class="status quoted">Chờ khách trả lời</span>';
-    return '';
-  };
   $('#otable').innerHTML = `<table class="table orders-table"><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Người nhận</th><th>Tổng tiền</th><th>Thanh toán</th><th>Trạng thái</th><th></th></tr>
     ${res.data.map((o) => `<tr class="${o.status === 'pending' ? 'row-pending' : ''}"><td><b>${o.code}</b></td><td>${fmtDateTime(o.createdAt)}</td>
       <td>${esc(o.receiverName)}<br><small class="muted">${esc(o.receiverPhone)}</small></td><td><b>${money(o.total)}</b></td>
       <td>${o.paymentMethod}<br><small class="muted">${o.paymentStatus === 'paid' ? 'Đã TT' : 'Chưa TT'}</small></td>
-      <td><span class="status ${o.status}">${ORDER_STATUS[o.status]}</span>${requestTag(o)}</td>
+      <td><span class="status ${o.status}">${ORDER_STATUS[o.status]}</span></td>
       <td><button class="btn btn-outline btn-sm" onclick="orderDetail('${o._id}')">Chi tiết</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Không có đơn</td></tr>'}</table>`;
   pagination($('#opager'), res.pagination, renderOrders);
 }
 
-// Khung báo giá cho 1 sản phẩm có "Yêu cầu của khách hàng"
-function quoteBox(o, i) {
-  if (!i.customerRequest || i.requestStatus === 'none') return '';
-  const canQuote = o.status === 'pending' && OPEN_REQUEST.includes(i.requestStatus);
-  return `<div class="request-box">
-    <div><b>Yêu cầu của khách:</b> ${esc(i.customerRequest)} <span class="status ${i.requestStatus}">${REQUEST_STATUS[i.requestStatus]}</span></div>
-    ${i.requestStatus !== 'waiting_quote' ? `<div>Phụ thu đã báo (cho cả ${i.quantity} sản phẩm của dòng này): <b>${money(i.requestFee)}</b>${i.adminNote ? ` – ${esc(i.adminNote)}` : ''}</div>` : ''}
-    ${canQuote ? `<div class="hint">Phụ thu tính một lần cho cả dòng (${i.quantity} sản phẩm), không nhân theo số lượng.</div><div class="quote-form">
-      <input type="number" min="0" step="1000" id="fee-${i._id}" value="${i.requestStatus === 'quoted' ? i.requestFee : ''}" placeholder="Phụ thu (đ), nhập 0 nếu không tính thêm" title="Phụ thu cho cả dòng sản phẩm">
-      <input id="note-${i._id}" value="${esc(i.adminNote || '')}" placeholder="Ghi chú cho khách (VD: thiệp A5 + giấy gói kem)">
-      <button type="button" class="btn btn-sm" onclick="sendQuote('${o._id}','${i._id}')">${i.requestStatus === 'quoted' ? 'Gửi lại báo giá' : 'Gửi báo giá'}</button></div>` : ''}
-  </div>`;
-}
-async function sendQuote(orderId, itemId) {
-  // Bắt buộc nhập số tiền (0 nếu không tính thêm) và phải là số nguyên, tránh gửi nhầm báo giá 0đ
-  const raw = $(`#fee-${itemId}`).value.trim();
-  if (raw === '') return toast('Nhập số tiền phụ thu (nhập 0 nếu không tính thêm)', 'err');
-  if (!Number.isInteger(Number(raw)) || Number(raw) < 0) return toast('Phụ thu phải là số nguyên không âm', 'err');
-  try {
-    const r = await adminApi(`/orders/${orderId}/items/${itemId}/quote`, {
-      method: 'PUT',
-      body: { requestFee: Number(raw), adminNote: $(`#note-${itemId}`).value },
-    });
-    toast(r.message);
-    closeModal();
-    await orderDetail(orderId);
-    renderOrders();
-  } catch (e) { toast(e.message, 'err'); }
-}
-
 async function orderDetail(id) {
   const { data: o } = await adminApi(`/orders/${id}`);
-  const openReq = o.items.some((i) => OPEN_REQUEST.includes(i.requestStatus));
   const done = o.status === 'completed';
-  // Còn yêu cầu chưa chốt thì không cho chọn "Đã xác nhận"
-  const next = NEXT[o.status].filter((s) => !(s === 'confirmed' && openReq));
+  const next = NEXT[o.status];
   openModal(`Đơn ${o.code}`, `
     <p><span class="status ${o.status}">${ORDER_STATUS[o.status]}</span> • Đặt lúc ${fmtDateTime(o.createdAt)}</p>
     <p><b>Khách:</b> ${esc(o.user?.fullName || '')} (${esc(o.user?.email || '')})<br>
@@ -160,11 +128,10 @@ async function orderDetail(id) {
     <b>Giao:</b> ${fmtDate(o.deliveryDate)} ${esc(o.deliveryTimeSlot)}<br>
     ${o.cardMessage ? `<b>Lời nhắn thiệp:</b> “${esc(o.cardMessage)}”<br>` : ''}${o.note ? `<b>Ghi chú:</b> ${esc(o.note)}<br>` : ''}
     ${o.cancelReason ? `<b>Lý do huỷ:</b> ${esc(o.cancelReason)}<br>` : ''}</p>
-    <table class="table">${o.items.map((i) => `<tr><td><img src="${i.thumbnail}" alt=""></td><td>${esc(i.name)}${stemChangesHtml(i)}${quoteBox(o, i)}</td>
+    <table class="table">${o.items.map((i) => `<tr><td><img src="${i.thumbnail}" alt=""></td><td>${esc(i.name)}${stemChangesHtml(i)}</td>
       <td style="white-space:nowrap">${money(i.price + i.adjustAmount)} × ${i.quantity}</td><td style="white-space:nowrap">${money((i.price + i.adjustAmount) * i.quantity)}</td></tr>`).join('')}</table>
     <p style="text-align:right">Tạm tính ${money(o.subTotal)} + Ship ${money(o.shippingFee)} − Giảm ${money(o.discountAmount)} ${o.discountCode ? `(${o.discountCode})` : ''}
-      ${o.requestFeeTotal ? `+ Phụ thu yêu cầu ${money(o.requestFeeTotal)}` : ''}<br><b class="price">Tổng: ${money(o.total)}</b></p>
-    ${openReq && o.status === 'pending' ? '<p class="hint" style="color:var(--danger)">Đơn còn yêu cầu chưa báo giá hoặc khách chưa trả lời báo giá – chưa thể xác nhận đơn.</p>' : ''}
+<br><b class="price">Tổng: ${money(o.total)}</b></p>
     ${next.length ? `<div class="row"><div class="field"><label>Chuyển trạng thái</label><select name="status"><option value="">-- Giữ nguyên --</option>
       ${next.map((s) => `<option value="${s}">${ORDER_STATUS[s]}</option>`).join('')}</select></div>
       <div class="field hidden" id="cancelReasonBox"><label>Lý do huỷ</label><input name="cancelReason" placeholder="Bỏ trống: Cửa hàng huỷ"></div></div>` : ''}
@@ -178,6 +145,7 @@ async function orderDetail(id) {
     await adminApi(`/orders/${id}/status`, { method: 'PUT', body });
     toast('Đã cập nhật đơn hàng');
     renderOrders();
+    updateMenuCounts();
   }, 'Cập nhật');
 
   // Chỉ hiện ô "Lý do huỷ" khi chọn chuyển sang "Đã huỷ"
@@ -188,6 +156,91 @@ async function orderDetail(id) {
     if (isCancel) $('#modalBody [name=cancelReason]').focus();
     else $('#modalBody [name=cancelReason]').value = '';
   };
+}
+
+// ================= ĐƠN THEO YÊU CẦU =================
+// Khách tự chọn kiểu dáng + loại hoa ở trang /custom.html, giá đã tính sẵn nên không có bước báo giá.
+const NEXT_CUSTOM = { pending: ['confirmed', 'cancelled'], confirmed: ['making', 'cancelled'], making: ['shipping', 'cancelled'], shipping: ['completed', 'cancelled'], completed: [], cancelled: [] };
+let customPage = 1;
+async function renderCustomOrders(page = customPage) {
+  if (!$('#cq')) {
+    page = 1;
+    view().innerHTML = `<div class="bar"><input id="cq" class="grow" placeholder="Tìm mã đơn YC, tên, SĐT người nhận">
+      <select id="cst"><option value="">Tất cả trạng thái</option>${Object.entries(CUSTOM_STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <select id="cpay"><option value="">Thanh toán: Tất cả</option><option value="unpaid">Chưa thanh toán</option><option value="paid">Đã thanh toán</option></select>
+      <select id="csort"><option value="asc">Đặt trước xử lý trước (cũ → mới)</option><option value="desc">Mới nhất trước</option></select>
+      <button class="btn btn-sm" id="cfind">Lọc</button></div><div class="panel table-wrap" id="ctable"></div><div class="pagination" id="cpager"></div>`;
+    $('#cfind').onclick = () => renderCustomOrders(1);
+    ['#cst', '#cpay', '#csort'].forEach((s) => ($(s).onchange = () => renderCustomOrders(1)));
+  }
+  customPage = page;
+  const p = new URLSearchParams({ page, q: $('#cq').value, status: $('#cst').value, paymentStatus: $('#cpay').value, sort: $('#csort').value });
+  const res = await adminApi(`/custom-orders?${p}`);
+  $('#ctable').innerHTML = `<table class="table orders-table"><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Kiểu dáng & hoa</th><th>Ngày giao</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr>
+    ${res.data.map((o) => `<tr class="${o.status === 'pending' ? 'row-pending' : ''}"><td><b>${o.code}</b><br><small class="muted">${esc(o.receiverName)} – ${esc(o.receiverPhone)}</small></td>
+      <td>${fmtDateTime(o.createdAt)}</td>
+      <td><b>${esc(o.styleName)}</b><br><small class="muted">${esc(customFlowersText(o))}</small></td>
+      <td>${fmtDate(o.deliveryDate)}<br><small class="muted">${esc(o.deliveryTimeSlot)}</small></td>
+      <td><b>${money(o.total)}</b><br><small class="muted">${o.paymentMethod} · ${o.paymentStatus === 'paid' ? 'Đã TT' : 'Chưa TT'}</small></td>
+      <td><span class="status ${o.status}">${CUSTOM_STATUS[o.status]}</span></td>
+      <td><button class="btn btn-outline btn-sm" onclick="customDetail('${o._id}')">Chi tiết</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Không có đơn</td></tr>'}</table>`;
+  pagination($('#cpager'), res.pagination, renderCustomOrders);
+}
+
+async function customDetail(id) {
+  const { data: o } = await adminApi(`/custom-orders/${id}`);
+  const done = o.status === 'completed';
+  const closed = ['completed', 'cancelled'].includes(o.status);
+  const next = NEXT_CUSTOM[o.status];
+  openModal(`Đơn theo yêu cầu ${o.code}`, `
+    <p><span class="status ${o.status}">${CUSTOM_STATUS[o.status]}</span> • Đặt lúc ${fmtDateTime(o.createdAt)}</p>
+    <p><b>Khách:</b> ${esc(o.user?.fullName || '')} (${esc(o.user?.email || '')})<br>
+    <b>Người nhận:</b> ${esc(o.receiverName)} – ${esc(o.receiverPhone)}<br><b>Địa chỉ:</b> ${esc(o.shippingAddress)}<br>
+    <b>Giao:</b> ${fmtDate(o.deliveryDate)} ${esc(o.deliveryTimeSlot)}<br>
+    ${o.colorTone ? `<b>Tông màu:</b> ${esc(o.colorTone)}<br>` : ''}${o.note ? `<b>Mô tả của khách:</b> ${esc(o.note)}<br>` : ''}
+    ${o.cardMessage ? `<b>Lời nhắn thiệp:</b> “${esc(o.cardMessage)}”<br>` : ''}
+    ${o.cancelReason ? `<b>Lý do huỷ:</b> ${esc(o.cancelReason)}<br>` : ''}</p>
+    <table class="table custom-lines">
+      <tr><td><b>Kiểu dáng: ${esc(o.styleName)}</b></td><td></td><td style="text-align:right">${money(o.stylePrice)}</td></tr>
+      ${o.flowers.map((f) => `<tr><td>${esc(f.flowerName)}${f.color ? ` <small class="muted">(${esc(f.color)})</small>` : ''}</td>
+        <td style="white-space:nowrap">${f.stems} cành × ${money(f.pricePerStem)}</td><td style="text-align:right;white-space:nowrap">${money(f.stems * f.pricePerStem)}</td></tr>`).join('')}
+    </table>
+    <p style="text-align:right">Kiểu dáng ${money(o.stylePrice)} + Hoa ${money(o.flowerTotal)} + Ship ${money(o.shippingFee)}<br><b class="price">Tổng: ${money(o.total)}</b></p>
+    ${next.length ? `<div class="row"><div class="field"><label>Chuyển trạng thái</label><select name="status"><option value="">-- Giữ nguyên --</option>
+      ${next.map((s) => `<option value="${s}">${CUSTOM_STATUS[s]}</option>`).join('')}</select></div>
+      <div class="field hidden" id="cancelReasonBox"><label>Lý do huỷ</label><input name="cancelReason" placeholder="Bỏ trống: Cửa hàng huỷ"></div></div>` : ''}
+    ${closed ? (o.adminNote ? `<p><b>Lời nhắn cho khách:</b> ${esc(o.adminNote)}</p>` : '')
+      : `<div class="field"><label>Lời nhắn cho khách (hiện ở Đơn hàng của tôi)</label><input name="adminNote" maxlength="500" value="${esc(o.adminNote || '')}" placeholder="Ví dụ: hết hồng tím, cửa hàng thay bằng hồng phấn"></div>`}
+    ${done
+      ? `<p><b>Thanh toán:</b> ${PAYMENT[o.paymentMethod]} – <span class="status completed">Đã thanh toán</span></p>`
+      : o.status === 'cancelled' ? '' : checkbox('paid', 'Đã thanh toán', o.paymentStatus === 'paid')}`,
+  closed ? null : async (f) => {
+    const body = { paymentStatus: f.get('paid') ? 'paid' : 'unpaid', adminNote: f.get('adminNote') || '' };
+    if (f.get('status')) { body.status = f.get('status'); body.cancelReason = f.get('cancelReason'); }
+    await adminApi(`/custom-orders/${id}/status`, { method: 'PUT', body });
+    toast('Đã cập nhật đơn');
+    renderCustomOrders();
+    updateMenuCounts();
+  }, 'Cập nhật');
+
+  const statusSel = $('#modalBody [name=status]');
+  if (statusSel) statusSel.onchange = () => {
+    const isCancel = statusSel.value === 'cancelled';
+    $('#cancelReasonBox').classList.toggle('hidden', !isCancel);
+    if (isCancel) $('#modalBody [name=cancelReason]').focus();
+    else $('#modalBody [name=cancelReason]').value = '';
+  };
+}
+
+// Số đơn đang chờ xác nhận của từng loại, hiện cạnh mục menu
+async function updateMenuCounts() {
+  const count = (path) => adminApi(`${path}?status=pending&limit=1`).then((r) => r.pagination.total).catch(() => 0);
+  const [a, b] = await Promise.all([count('/orders'), count('/custom-orders')]);
+  [['#cntOrders', a], ['#cntCustom', b]].forEach(([sel, n]) => {
+    $(sel).textContent = n;
+    $(sel).title = `${n} đơn chờ xác nhận`;
+    $(sel).classList.toggle('hidden', !n);
+  });
 }
 
 // ================= SẢN PHẨM =================
@@ -292,7 +345,7 @@ async function productForm(id) {
 }
 
 // ================= CRUD đơn giản (Loại SP, Loại hoa, Mã giảm giá, Bài viết) =================
-function simpleCrud({ endpoint, columns, fields, toBody, canDelete = true, searchPlaceholder = 'Tìm kiếm' }) {
+function simpleCrud({ endpoint, columns, fields, toBody, afterForm, canDelete = true, searchPlaceholder = 'Tìm kiếm' }) {
   const render = async (page = 1) => {
     if (!$('#sq')) {
       view().innerHTML = `<div class="bar"><input id="sq" class="grow" placeholder="${searchPlaceholder}"><button class="btn btn-sm" id="sfind">Tìm</button>
@@ -313,22 +366,33 @@ function simpleCrud({ endpoint, columns, fields, toBody, canDelete = true, searc
       try { const r = await adminApi(`${endpoint}/${b.dataset.del}`, { method: 'DELETE' }); toast(r.message); render(); } catch (e) { toast(e.message, 'err'); }
     }));
   };
-  const form = (row) => openModal(row ? 'Sửa' : 'Thêm mới', fields(row || {}), async (f) => {
-    await adminApi(row ? `${endpoint}/${row._id}` : endpoint, { method: row ? 'PUT' : 'POST', body: toBody(f) });
-    toast('Đã lưu');
-    render();
-  });
+  const form = (row) => {
+    openModal(row ? 'Sửa' : 'Thêm mới', fields(row || {}), async (f) => {
+      await adminApi(row ? `${endpoint}/${row._id}` : endpoint, { method: row ? 'PUT' : 'POST', body: toBody(f) });
+      toast('Đã lưu');
+      render();
+    });
+    if (afterForm) afterForm(row || {});
+  };
   return render;
 }
 
 function renderCategories() {
   return simpleCrud({
     endpoint: '/categories',
-    columns: [['Tên thẻ', (r) => `<b>${esc(r.name)}</b>`], ['Slug', (r) => r.slug], ['Loại thẻ', (r) => (r.type === 'occasion' ? 'Dịp tặng' : 'Kiểu dáng')], ['Trạng thái', (r) => yes(r.status)]],
+    columns: [['Tên thẻ', (r) => `<b>${esc(r.name)}</b>`], ['Slug', (r) => r.slug], ['Loại thẻ', (r) => (r.type === 'occasion' ? 'Dịp tặng' : 'Kiểu dáng')],
+      ['Phí kiểu dáng', (r) => (r.type === 'style' ? money(r.basePrice) : '—')], ['Trạng thái', (r) => yes(r.status)]],
     fields: (r) => `${input('name', 'Tên thẻ *', r.name, 'required')}
-      <div class="field"><label>Loại thẻ</label><select name="type"><option value="occasion">Dịp tặng</option><option value="style" ${r.type === 'style' ? 'selected' : ''}>Kiểu dáng</option></select></div>
+      <div class="field"><label>Loại thẻ</label><select name="type" id="catType"><option value="occasion">Dịp tặng</option><option value="style" ${r.type === 'style' ? 'selected' : ''}>Kiểu dáng</option></select></div>
+      <div id="styleFields" class="${r.type === 'style' ? '' : 'hidden'}">
+        ${input('basePrice', 'Phí kiểu dáng (đ) – giấy gói, giỏ, bình, hộp', r.basePrice ?? 0, 'type="number" min="0" step="1000"')}
+        ${input('description', 'Mô tả ngắn (hiện ở trang Đặt hoa theo yêu cầu)', r.description, 'maxlength="120"')}</div>
       ${checkbox('status', 'Hiển thị', r.status !== false)}`,
-    toBody: (f) => ({ name: f.get('name'), type: f.get('type'), status: !!f.get('status') }),
+    toBody: (f) => ({
+      name: f.get('name'), type: f.get('type'), status: !!f.get('status'),
+      basePrice: f.get('type') === 'style' ? Number(f.get('basePrice') || 0) : 0, description: f.get('description') || '',
+    }),
+    afterForm: () => { $('#catType').onchange = (e) => $('#styleFields').classList.toggle('hidden', e.target.value !== 'style'); },
   })();
 }
 
@@ -423,4 +487,5 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#adminName').innerHTML = `${ICONS.user}<span>${esc(u.fullName)}</span>`;
   document.querySelectorAll('#menu a').forEach((a) => (a.onclick = () => go(a.dataset.tab)));
   go(location.hash.slice(1));
+  updateMenuCounts();
 });

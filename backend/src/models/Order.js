@@ -1,4 +1,5 @@
-// Bảng ĐƠN HÀNG + CHI TIẾT ĐƠN HÀNG (nhúng vào mảng items)
+// Bảng ĐƠN HÀNG (đơn mua sản phẩm có sẵn) + CHI TIẾT ĐƠN HÀNG (nhúng vào mảng items)
+// Đơn khách tự chọn kiểu dáng + loại hoa nằm ở bảng riêng: CustomOrder (Đơn theo yêu cầu)
 const mongoose = require('mongoose');
 
 // Loại hoa khách đã chỉnh số cành - lưu lại tên + giá cành tại thời điểm mua
@@ -13,11 +14,6 @@ const stemChangeSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// Trạng thái "Yêu cầu của khách hàng"
-// none: không có yêu cầu | waiting_quote: chờ cửa hàng báo giá | quoted: đã báo giá, chờ khách trả lời
-// accepted: khách đồng ý phụ thu | rejected: khách từ chối, làm theo mẫu gốc
-const REQUEST_STATUS = ['none', 'waiting_quote', 'quoted', 'accepted', 'rejected'];
-
 const orderItemSchema = new mongoose.Schema({
   product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true }, // mã sản phẩm
   name: { type: String, required: true }, // tên sản phẩm tại thời điểm mua
@@ -26,10 +22,6 @@ const orderItemSchema = new mongoose.Schema({
   stemChanges: [stemChangeSchema], // các loại hoa đã tăng/giảm số cành
   adjustAmount: { type: Number, default: 0 }, // tiền chênh lệch do chỉnh số cành / 1 sản phẩm (có thể âm)
   quantity: { type: Number, required: true, min: 1 }, // số lượng
-  customerRequest: { type: String, default: '' }, // yêu cầu của khách hàng
-  requestFee: { type: Number, default: 0, min: 0 }, // phụ thu cửa hàng báo giá cho yêu cầu (tính cho cả dòng)
-  requestStatus: { type: String, enum: REQUEST_STATUS, default: 'none' }, // trạng thái báo giá
-  adminNote: { type: String, default: '' }, // ghi chú của cửa hàng khi báo giá
 });
 
 const ORDER_STATUS = ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
@@ -50,9 +42,8 @@ const orderSchema = new mongoose.Schema(
     subTotal: { type: Number, required: true }, // tạm tính
     shippingFee: { type: Number, default: 0 }, // phí giao hàng
     discountAmount: { type: Number, default: 0 }, // tiền giảm
-    requestFeeTotal: { type: Number, default: 0 }, // tổng phụ thu các yêu cầu khách đã đồng ý
-    total: { type: Number, required: true }, // tổng tiền = subTotal + shippingFee - discountAmount + requestFeeTotal
-    paymentMethod: { type: String, enum: ['COD', 'BANKING', 'MOMO'], default: 'COD' },
+    total: { type: Number, required: true }, // tổng tiền = subTotal + shippingFee - discountAmount
+    paymentMethod: { type: String, enum: ['COD', 'BANKING'], default: 'COD' },
     paymentStatus: { type: String, enum: ['unpaid', 'paid'], default: 'unpaid' },
     status: { type: String, enum: ORDER_STATUS, default: 'pending' }, // trạng thái đơn
     cancelReason: { type: String, default: '' }, // lý do huỷ đơn
@@ -62,6 +53,5 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.statics.STATUS = ORDER_STATUS;
-orderSchema.statics.REQUEST_STATUS = REQUEST_STATUS;
 
 module.exports = mongoose.model('Order', orderSchema);

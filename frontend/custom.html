@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đặt hoa theo yêu cầu | Flowers Happy</title>
+  <link rel="icon" href="/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1 class="page-title">Đặt hoa theo yêu cầu</h1>
+    <p class="muted page-sub">Tự chọn kiểu dáng, loại hoa và số cành. Giá hiện ngay khi bạn chọn, cửa hàng gọi xác nhận rồi mới cắm hoa.</p>
+
+    <form id="customForm" class="two-col" novalidate>
+      <div class="custom-steps">
+        <section class="panel">
+          <h3><span class="step-no">1</span>Kiểu dáng</h3>
+          <div class="style-grid" id="styles" role="radiogroup" aria-label="Kiểu dáng"><p class="muted">Đang tải...</p></div>
+        </section>
+
+        <section class="panel">
+          <h3><span class="step-no">2</span>Loại hoa và số cành</h3>
+          <p class="hint" id="flowerHint" style="margin:-4px 0 10px"></p>
+          <div class="flower-list" id="flowers"></div>
+        </section>
+
+        <section class="panel">
+          <h3><span class="step-no">3</span>Tông màu và mô tả</h3>
+          <div class="chips" id="tones" role="radiogroup" aria-label="Tông màu"></div>
+          <div class="field" style="margin-top:14px"><label for="note">Mô tả thêm</label>
+            <textarea id="note" name="note" rows="3" maxlength="500" placeholder="Ví dụ: giấy gói màu kem, thêm nơ lụa, phong cách nhẹ nhàng"></textarea></div>
+        </section>
+
+        <section class="panel">
+          <h3><span class="step-no">4</span>Giao hàng</h3>
+          <div class="row">
+            <div class="field"><label for="receiverName">Tên người nhận *</label><input id="receiverName" name="receiverName" required autocomplete="name"></div>
+            <div class="field"><label for="receiverPhone">Số điện thoại *</label><input id="receiverPhone" name="receiverPhone" required pattern="0[0-9]{9}" inputmode="tel" autocomplete="tel" title="10 số, bắt đầu bằng 0"></div>
+          </div>
+          <div class="field"><label for="shippingAddress">Địa chỉ giao hàng *</label>
+            <input id="shippingAddress" name="shippingAddress" required autocomplete="street-address" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố"></div>
+          <div class="row">
+            <div class="field"><label for="deliveryDate">Ngày giao *</label><input type="date" id="deliveryDate" name="deliveryDate" required>
+              <div class="hint">Đơn làm riêng nên giao sớm nhất từ ngày mai.</div></div>
+            <div class="field"><label for="deliveryTimeSlot">Khung giờ giao</label>
+              <select id="deliveryTimeSlot" name="deliveryTimeSlot"><option>08:00 - 10:00</option><option>10:00 - 12:00</option><option>14:00 - 16:00</option><option>16:00 - 18:00</option><option>18:00 - 20:00</option></select></div>
+          </div>
+          <div class="field"><label for="cardMessage">Lời nhắn trên thiệp</label><textarea id="cardMessage" name="cardMessage" rows="2" maxlength="200" placeholder="Ví dụ: Chúc mừng sinh nhật em yêu!"></textarea></div>
+          <label style="font-weight:400"><input type="radio" name="paymentMethod" value="COD" checked style="width:auto"> Thanh toán khi nhận hàng (COD)</label>
+          <label style="font-weight:400"><input type="radio" name="paymentMethod" value="BANKING" style="width:auto"> Chuyển khoản ngân hàng</label>
+          <div id="bankBox" class="hidden"></div>
+        </section>
+      </div>
+
+      <aside class="panel custom-summary" aria-live="polite">
+        <h3>Đơn của bạn</h3>
+        <div id="summary"></div>
+        <button class="btn btn-block" id="submitBtn" style="margin-top:14px">Gửi đơn</button>
+        <p class="hint">Giá tính theo bảng giá cửa hàng, không có phụ thu sau. Bạn huỷ được khi đơn còn ở trạng thái Chờ xác nhận.</p>
+      </aside>
+    </form>
+    <!-- Điện thoại: thanh tổng tiền luôn hiện ở đáy màn hình, bấm để xem đơn -->
+    <a href="#summary" class="mobile-total" id="mobileTotal"></a>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/custom.js"></script>
+</body>
+</html>

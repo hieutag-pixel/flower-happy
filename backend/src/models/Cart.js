@@ -18,7 +18,6 @@ const cartItemSchema = new mongoose.Schema({
   quantity: { type: Number, required: true, min: 1, default: 1 }, // số lượng
   stemChanges: [stemChangeSchema], // các loại hoa đã tăng/giảm số cành
   adjustAmount: { type: Number, default: 0 }, // tiền chênh lệch do chỉnh số cành (có thể âm) - server tự tính lại
-  customerRequest: { type: String, default: '' }, // yêu cầu của khách hàng (cửa hàng báo giá sau)
 });
 
 const cartSchema = new mongoose.Schema(

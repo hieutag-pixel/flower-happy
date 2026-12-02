@@ -9,6 +9,7 @@ const auth = require('../controllers/authController');
 const product = require('../controllers/productController');
 const cart = require('../controllers/cartController');
 const order = require('../controllers/orderController');
+const customOrder = require('../controllers/customOrderController');
 const admin = require('../controllers/adminController');
 const crud = require('../controllers/crudFactory');
 
@@ -85,18 +86,24 @@ router.put('/cart/items/:itemId', protect, cart.updateItem);
 router.delete('/cart/items/:itemId', protect, cart.removeItem);
 router.delete('/cart', protect, cart.clear);
 
-// ---------- Đơn hàng ----------
+// ---------- Đơn hàng (mua sản phẩm có sẵn) ----------
 router.post('/orders/preview', protect, order.preview);
 router.post('/orders', protect, order.create);
 router.get('/orders/my', protect, order.myOrders);
-router.get('/orders/my/quote-count', protect, order.myQuoteCount);
 router.get('/orders', isAdmin, order.adminList);
 router.get('/orders/:id', protect, order.detail);
 router.put('/orders/:id/cancel', protect, order.cancelByUser);
 router.put('/orders/:id/status', isAdmin, order.adminUpdateStatus);
-// Báo giá "Yêu cầu của khách hàng": admin báo giá -> khách đồng ý / từ chối
-router.put('/orders/:id/items/:itemId/quote', isAdmin, order.adminQuote);
-router.put('/orders/:id/items/:itemId/quote-response', protect, order.respondQuote);
+
+// ---------- Đơn theo yêu cầu (khách tự chọn kiểu dáng + loại hoa, giá tính ngay, không báo giá) ----------
+router.get('/custom-orders/options', customOrder.options);
+router.post('/custom-orders/preview', protect, customOrder.preview);
+router.post('/custom-orders', protect, customOrder.create);
+router.get('/custom-orders/my', protect, customOrder.myOrders);
+router.get('/custom-orders', isAdmin, customOrder.adminList);
+router.get('/custom-orders/:id', protect, customOrder.detail);
+router.put('/custom-orders/:id/cancel', protect, customOrder.cancelByUser);
+router.put('/custom-orders/:id/status', isAdmin, customOrder.adminUpdateStatus);
 
 // ---------- Quản trị ----------
 router.get('/admin/users', isAdmin, admin.listUsers);

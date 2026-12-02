@@ -51,12 +51,40 @@ const viSearchRegex = (q) =>
 
 // ===== Mã đơn hàng: FH-<ngày><tháng><năm>-<số thứ tự trong ngày> =====
 // Ví dụ FH-14112026-003: FH = Flower Happy, 14112026 = đặt ngày 14/11/2026 (giờ Việt Nam), 003 = đơn thứ 3 của ngày đó.
-const orderCodePrefix = (date = new Date()) => {
+// Đơn theo yêu cầu dùng đầu mã YC (YC-14112026-001), đánh số riêng.
+const orderCodePrefix = (date = new Date(), head = 'FH') => {
   const d = new Date(date.getTime() + 7 * 36e5); // đổi sang giờ Việt Nam (UTC+7)
   const dd = String(d.getUTCDate()).padStart(2, '0');
   const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
-  return `FH-${dd}${mm}${d.getUTCFullYear()}-`;
+  return `${head}-${dd}${mm}${d.getUTCFullYear()}-`;
 };
-const orderCode = (date, seq) => `${orderCodePrefix(date)}${String(seq).padStart(3, '0')}`;
+const orderCode = (date, seq, head = 'FH') => `${orderCodePrefix(date, head)}${String(seq).padStart(3, '0')}`;
 
-module.exports = { AppError, asyncHandler, slugify, escapeRegex, getPaging, orderCodePrefix, orderCode, viSearchRegex };
+// Phí giao hàng: SHIPPING_FEE (mặc định 30.000đ), miễn phí khi tạm tính từ FREE_SHIP_FROM (mặc định 500.000đ)
+const shippingConfig = () => ({ fee: Number(process.env.SHIPPING_FEE || 30000), freeFrom: Number(process.env.FREE_SHIP_FROM || 500000) });
+const calcShipping = (subTotal) => {
+  const { fee, freeFrom } = shippingConfig();
+  return subTotal >= freeFrom ? 0 : fee;
+};
+
+// Ngày hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD (cộng thêm addDays ngày)
+const todayVN = (addDays = 0) => new Date(Date.now() + 7 * 36e5 + addDays * 864e5).toISOString().slice(0, 10);
+
+// Kiểm tra ngày giao: bắt buộc, không sớm hơn hôm nay + minDaysAhead (so theo ngày ở giờ Việt Nam)
+const checkDeliveryDate = (deliveryDate, minDaysAhead = 0) => {
+  if (!deliveryDate || Number.isNaN(new Date(deliveryDate).getTime())) throw new AppError('Vui lòng chọn ngày giao hàng');
+  if (new Date(deliveryDate).toISOString().slice(0, 10) < todayVN(minDaysAhead))
+    throw new AppError(minDaysAhead ? `Ngày giao sớm nhất là ${minDaysAhead === 1 ? 'ngày mai' : `${minDaysAhead} ngày sau`}` : 'Ngày giao không được ở quá khứ');
+};
+
+// Thông tin người nhận: đủ tên, SĐT 10 số bắt đầu bằng 0, địa chỉ
+const checkReceiver = ({ receiverName, receiverPhone, shippingAddress }) => {
+  if (!String(receiverName || '').trim() || !String(receiverPhone || '').trim() || !String(shippingAddress || '').trim())
+    throw new AppError('Vui lòng nhập đủ thông tin người nhận');
+  if (!/^0\d{9}$/.test(String(receiverPhone).trim())) throw new AppError('Số điện thoại người nhận không hợp lệ (10 số, bắt đầu bằng 0)');
+};
+
+module.exports = {
+  AppError, asyncHandler, slugify, escapeRegex, getPaging, orderCodePrefix, orderCode, viSearchRegex,
+  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver,
+};

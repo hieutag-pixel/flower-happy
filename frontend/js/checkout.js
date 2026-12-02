@@ -1,6 +1,5 @@
 // Trang thanh toán
 let appliedCode = '';
-let hasRequest = false; // giỏ có "Yêu cầu của khách hàng" -> cửa hàng sẽ báo giá sau
 
 async function refreshTotals() {
   const { data } = await api('/orders/preview', { method: 'POST', body: { discountCode: appliedCode } });
@@ -74,10 +73,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     form.receiverName.value = me.fullName || '';
     form.receiverPhone.value = me.phone || '';
     $('#items').innerHTML = cart.items.map((i) => `<div class="summary-line" style="gap:10px">
-      <span>${esc(i.product.name)} × ${i.quantity} ${variantHtml(i)}
-        ${i.customerRequest ? `<div class="hint">Yêu cầu: ${esc(i.customerRequest)} – chờ cửa hàng báo giá</div>` : ''}</span>
+      <span>${esc(i.product.name)} × ${i.quantity} ${variantHtml(i)}</span>
       <span style="white-space:nowrap">${money(i.lineTotal)}</span></div>`).join('');
-    hasRequest = cart.items.some((i) => i.customerRequest);
 
     // Tự điền địa chỉ từ sổ địa chỉ của tài khoản: ưu tiên địa chỉ mặc định, không có thì lấy địa chỉ đầu tiên
     // Địa chỉ cũ lưu tách phường/tỉnh, địa chỉ mới chỉ có 1 dòng -> ghép những phần có dữ liệu
@@ -129,7 +126,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           .catch(() => null); // lưu địa chỉ lỗi thì vẫn cho đặt hàng
       }
       const { data } = await api('/orders', { method: 'POST', body });
-      toast(hasRequest ? 'Đặt hàng thành công. Cửa hàng sẽ báo giá yêu cầu của bạn sớm' : 'Đặt hàng thành công!');
+      toast('Đặt hàng thành công!');
       setTimeout(() => (location.href = `/orders.html?new=${data.code}`), 900);
     } catch (err) { toast(err.message, 'err'); btn.disabled = false; }
   };

@@ -1,0 +1,194 @@
+// ===== ĐƠN THEO YÊU CẦU (menu "Đặt hoa theo yêu cầu") =====
+// Khách chọn 1 kiểu dáng + các loại hoa và số cành. Giá lấy từ database ngay lúc đặt, không qua bước báo giá:
+//   tiền hoa = Σ số cành × giá mỗi cành;  tạm tính = phí kiểu dáng + tiền hoa;  tổng = tạm tính + phí giao hàng
+const CustomOrder = require('../models/CustomOrder');
+const Category = require('../models/Category');
+const FlowerType = require('../models/FlowerType');
+const {
+  AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode,
+  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver,
+} = require('../utils/helpers');
+
+const LIMITS = { maxTypes: 8, maxStemsPerType: 99, maxStemsTotal: 150 }; // giới hạn một đơn
+const LEAD_DAYS = 1; // cần ít nhất 1 ngày để nhập hoa và cắm theo yêu cầu
+const CODE_HEAD = 'YC';
+
+// Kiểm tra kiểu dáng + danh sách hoa khách gửi, tính tiền từ database.
+// body: { style, flowers: [{ flowerType, stems }] }
+const calcCustom = async ({ style, flowers }) => {
+  const styleDoc = /^[a-f\d]{24}$/i.test(String(style || ''))
+    ? await Category.findOne({ _id: style, type: 'style', status: true })
+    : null;
+  if (!styleDoc) throw new AppError('Vui lòng chọn kiểu dáng');
+
+  if (!Array.isArray(flowers) || !flowers.length) throw new AppError('Vui lòng chọn ít nhất một loại hoa');
+  if (flowers.length > LIMITS.maxTypes) throw new AppError(`Chọn tối đa ${LIMITS.maxTypes} loại hoa`);
+  const ids = flowers.map((f) => String((f && f.flowerType) || ''));
+  if (new Set(ids).size !== ids.length) throw new AppError('Một loại hoa bị chọn trùng');
+  if (ids.some((id) => !/^[a-f\d]{24}$/i.test(id))) throw new AppError('Loại hoa không hợp lệ');
+
+  const docs = await FlowerType.find({ _id: { $in: ids }, status: true });
+  const lines = flowers.map((f) => {
+    const doc = docs.find((d) => String(d._id) === String(f.flowerType));
+    if (!doc) throw new AppError('Có loại hoa đã ngừng bán, vui lòng chọn lại');
+    if (!doc.pricePerStem) throw new AppError(`"${doc.name}" chưa có giá, vui lòng chọn loại khác`);
+    const stems = Number(f.stems);
+    if (!Number.isInteger(stems) || stems < 1 || stems > LIMITS.maxStemsPerType)
+      throw new AppError(`Số cành "${doc.name}" phải là số nguyên từ 1 đến ${LIMITS.maxStemsPerType}`);
+    return { flowerType: doc._id, flowerName: doc.name, color: doc.color || '', stems, pricePerStem: doc.pricePerStem };
+  });
+  const totalStems = lines.reduce((s, l) => s + l.stems, 0);
+  if (totalStems > LIMITS.maxStemsTotal) throw new AppError(`Một đơn tối đa ${LIMITS.maxStemsTotal} cành`);
+
+  const flowerTotal = lines.reduce((s, l) => s + l.stems * l.pricePerStem, 0);
+  const subTotal = styleDoc.basePrice + flowerTotal;
+  const shippingFee = calcShipping(subTotal);
+  return {
+    style: styleDoc._id,
+    styleName: styleDoc.name,
+    stylePrice: styleDoc.basePrice,
+    flowers: lines,
+    totalStems,
+    flowerTotal,
+    subTotal,
+    shippingFee,
+    total: subTotal + shippingFee,
+  };
+};
+
+// Mã đơn YC-<ngày><tháng><năm>-<STT>, đánh số riêng với đơn hàng thường
+const genCode = async () => {
+  const now = new Date();
+  const prefix = orderCodePrefix(now, CODE_HEAD);
+  const today = await CustomOrder.find({ code: { $regex: `^${prefix}` } }).select('code');
+  const last = today.reduce((m, o) => Math.max(m, Number(o.code.slice(prefix.length)) || 0), 0);
+  return orderCode(now, last + 1, CODE_HEAD);
+};
+
+// GET /api/custom-orders/options - Dữ liệu cho trang đặt theo yêu cầu: kiểu dáng, loại hoa, phí giao, giới hạn
+exports.options = asyncHandler(async (req, res) => {
+  const [styles, flowers] = await Promise.all([
+    Category.find({ type: 'style', status: true }).sort({ basePrice: 1, name: 1 }).select('name slug basePrice description'),
+    FlowerType.find({ status: true, pricePerStem: { $gt: 0 } }).sort({ name: 1 }).select('name color image pricePerStem'),
+  ]);
+  res.json({
+    success: true,
+    data: { styles, flowers, shipping: shippingConfig(), limits: LIMITS, minDeliveryDate: todayVN(LEAD_DAYS) },
+  });
+});
+
+// POST /api/custom-orders/preview  { style, flowers } - Tính tiền trước khi đặt (dùng khi khách thay đổi lựa chọn)
+exports.preview = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await calcCustom(req.body) });
+});
+
+// POST /api/custom-orders - Khách đặt đơn theo yêu cầu
+exports.create = asyncHandler(async (req, res) => {
+  const b = req.body;
+  checkReceiver(b);
+  checkDeliveryDate(b.deliveryDate, LEAD_DAYS);
+  const calc = await calcCustom(b);
+  const data = {
+    ...calc,
+    user: req.user._id,
+    colorTone: String(b.colorTone || '').trim().slice(0, 50),
+    note: String(b.note || '').trim().slice(0, 500),
+    receiverName: String(b.receiverName).trim(),
+    receiverPhone: String(b.receiverPhone).trim(),
+    shippingAddress: String(b.shippingAddress).trim(),
+    deliveryDate: b.deliveryDate,
+    deliveryTimeSlot: String(b.deliveryTimeSlot || ''),
+    cardMessage: String(b.cardMessage || '').trim().slice(0, 200),
+    paymentMethod: b.paymentMethod === 'BANKING' ? 'BANKING' : 'COD',
+  };
+  // Hai khách đặt cùng lúc có thể trùng mã (code unique) -> sinh lại và thử lại
+  let order;
+  for (let attempt = 0; !order; attempt++) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      data.code = await genCode();
+      // eslint-disable-next-line no-await-in-loop
+      order = await CustomOrder.create(data);
+    } catch (e) {
+      if (e.code !== 11000 || attempt >= 4) throw e;
+    }
+  }
+  res.status(201).json({ success: true, message: 'Đã gửi đơn đặt hoa theo yêu cầu', data: order });
+});
+
+// GET /api/custom-orders/my?status= - Đơn theo yêu cầu của tôi
+exports.myOrders = asyncHandler(async (req, res) => {
+  const filter = { user: req.user._id };
+  if (req.query.status) filter.status = req.query.status;
+  res.json({ success: true, data: await CustomOrder.find(filter).sort({ createdAt: -1 }) });
+});
+
+// GET /api/custom-orders/:id - Chi tiết (chủ đơn hoặc admin)
+exports.detail = asyncHandler(async (req, res) => {
+  if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw new AppError('Không tìm thấy đơn', 404);
+  const order = await CustomOrder.findById(req.params.id).populate('user', 'fullName email phone');
+  if (!order) throw new AppError('Không tìm thấy đơn', 404);
+  if (req.user.role !== 'admin' && String(order.user._id) !== String(req.user._id))
+    throw new AppError('Bạn không có quyền xem đơn này', 403);
+  res.json({ success: true, data: order });
+});
+
+// PUT /api/custom-orders/:id/cancel - Khách huỷ (chỉ khi cửa hàng chưa xác nhận)
+exports.cancelByUser = asyncHandler(async (req, res) => {
+  const order = await CustomOrder.findOne({ _id: req.params.id, user: req.user._id });
+  if (!order) throw new AppError('Không tìm thấy đơn', 404);
+  if (order.status !== 'pending') throw new AppError('Chỉ huỷ được đơn đang chờ xác nhận');
+  order.status = 'cancelled';
+  order.cancelReason = String(req.body.reason || '').trim() || 'Khách hàng huỷ';
+  await order.save();
+  res.json({ success: true, message: 'Đã huỷ đơn', data: order });
+});
+
+// ===== ADMIN =====
+// GET /api/custom-orders?status=&paymentStatus=&q=&sort=asc|desc&page=
+exports.adminList = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = getPaging(req.query, 15);
+  const filter = {};
+  if (CustomOrder.STATUS.includes(req.query.status)) filter.status = req.query.status;
+  if (['unpaid', 'paid'].includes(req.query.paymentStatus)) filter.paymentStatus = req.query.paymentStatus;
+  if (req.query.q) {
+    const r = { $regex: escapeRegex(req.query.q), $options: 'i' };
+    filter.$or = [{ code: r }, { receiverName: r }, { receiverPhone: r }];
+  }
+  const sort = { createdAt: req.query.sort === 'desc' ? -1 : 1 };
+  const [data, total] = await Promise.all([
+    CustomOrder.find(filter).populate('user', 'fullName email').sort(sort).skip(skip).limit(limit),
+    CustomOrder.countDocuments(filter),
+  ]);
+  res.json({ success: true, data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+});
+
+// Luồng trạng thái: có thêm bước "Đang cắm hoa" vì hoa được làm riêng theo đơn
+const FLOW = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['making', 'cancelled'],
+  making: ['shipping', 'cancelled'],
+  shipping: ['completed', 'cancelled'],
+  completed: [],
+  cancelled: [],
+};
+
+// PUT /api/custom-orders/:id/status  { status, cancelReason, paymentStatus, adminNote }
+exports.adminUpdateStatus = asyncHandler(async (req, res) => {
+  const order = await CustomOrder.findById(req.params.id);
+  if (!order) throw new AppError('Không tìm thấy đơn', 404);
+  const { status, cancelReason, paymentStatus, adminNote } = req.body;
+  if (status && status !== order.status) {
+    if (!FLOW[order.status].includes(status)) throw new AppError(`Không thể chuyển từ "${order.status}" sang "${status}"`);
+    order.status = status;
+    if (status === 'cancelled') order.cancelReason = String(cancelReason || '').trim() || 'Cửa hàng huỷ';
+  }
+  if (['unpaid', 'paid'].includes(paymentStatus)) order.paymentStatus = paymentStatus;
+  if (adminNote !== undefined) order.adminNote = String(adminNote).trim().slice(0, 500);
+  if (order.status === 'completed') order.paymentStatus = 'paid'; // giao xong là đã thu tiền
+  await order.save();
+  res.json({ success: true, message: 'Cập nhật đơn thành công', data: order });
+});
+
+exports.calcCustom = calcCustom;
+exports.FLOW = FLOW;

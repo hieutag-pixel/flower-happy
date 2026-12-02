@@ -12,7 +12,6 @@ function renderCart(cart) {
       <td><div style="display:flex;gap:12px;align-items:center"><img src="${i.product.thumbnail}" alt="">
         <div><a href="/product.html?slug=${i.product.slug}"><b>${esc(i.product.name)}</b></a>
         ${variantHtml(i)}
-        ${i.customerRequest ? `<div class="request-box">Yêu cầu: ${esc(i.customerRequest)}<div class="hint">Cửa hàng sẽ báo giá phụ thu (nếu có) trước khi xác nhận đơn.</div></div>` : ''}
         ${!i.available ? `<div style="color:var(--danger);font-size:13px">${esc(i.warning || 'Không đủ hàng / ngừng bán')}</div>` : ''}</div></div></td>
       <td>${money(i.unitPrice)}${i.adjustAmount ? `<div class="hint">Giá gốc ${money(i.price)}</div>` : ''}</td>
       <td><div class="qty"><button class="dec" aria-label="Giảm số lượng">−</button><input class="q" type="number" min="1" value="${i.quantity}" aria-label="Số lượng"><button class="inc" aria-label="Tăng số lượng">+</button></div></td>

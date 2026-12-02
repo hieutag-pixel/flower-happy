@@ -63,14 +63,11 @@ function bankInfoHtml(content, amount) {
     <div>Nội dung: <b>${esc(content)}</b></div>
     <div class="hint">Cửa hàng xác nhận thanh toán sau khi nhận được tiền.</div></div>`;
 }
-const PAYMENT = { COD: 'Thanh toán khi nhận hàng', BANKING: 'Chuyển khoản', MOMO: 'Ví MoMo' };
-const REQUEST_STATUS = {
-  none: '',
-  waiting_quote: 'Chờ báo giá',
-  quoted: 'Đã báo giá – chờ khách trả lời',
-  accepted: 'Khách đã đồng ý phụ thu',
-  rejected: 'Khách từ chối – làm theo mẫu gốc',
-};
+const PAYMENT = { COD: 'Thanh toán khi nhận hàng', BANKING: 'Chuyển khoản' };
+// Trạng thái đơn theo yêu cầu: có thêm bước "Đang cắm hoa"
+const CUSTOM_STATUS = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', making: 'Đang cắm hoa', shipping: 'Đang giao', completed: 'Hoàn thành', cancelled: 'Đã huỷ' };
+// Một dòng tóm tắt hoa của đơn theo yêu cầu: "20 Hoa hồng đỏ · 3 Hoa baby"
+const customFlowersText = (o) => o.flowers.map((f) => `${f.stems} ${f.flowerName}`).join(' · ');
 
 // ===== Bộ icon SVG nét mảnh (phong cách Lucide/Feather), không dùng thư viện ngoài =====
 const svgIcon = (paths) =>
@@ -158,6 +155,7 @@ function renderLayout() {
       <nav class="nav">
         ${link('/index.html', 'Trang chủ')}
         ${link('/products.html', 'Sản phẩm')}
+        ${link('/custom.html', 'Đặt hoa theo yêu cầu')}
         ${link('/posts.html', 'Bài viết')}
         ${link('/compare.html', 'So sánh')}
       </nav>
@@ -169,11 +167,11 @@ function renderLayout() {
         <a href="/cart.html" class="icon-link" aria-label="Giỏ hàng" title="Giỏ hàng">${ICONS.bag}<span class="badge hidden" id="cartCount">0</span></a>
         ${user ? `
           <div class="user-menu" tabindex="0">
-            <span class="user-trigger"><span class="icon-link">${ICONS.user}<span class="dot hidden" id="quoteDot"></span></span>
+            <span class="user-trigger"><span class="icon-link">${ICONS.user}</span>
               <span class="user-name">${esc(user.fullName.split(' ').pop())}</span>${ICONS.chevronDown}</span>
             <div class="dropdown">
               <a href="/account.html">Tài khoản của tôi</a>
-              <a href="/orders.html" class="with-dot">Đơn hàng của tôi <span class="dot-inline hidden" id="quoteDotMenu"></span></a>
+              <a href="/orders.html">Đơn hàng của tôi</a>
               <button onclick="Auth.logout()">Đăng xuất</button>
             </div>
           </div>` : '<a href="/login.html" class="btn btn-sm">Đăng nhập</a>'}
@@ -186,7 +184,7 @@ function renderLayout() {
   footer.innerHTML = `<div class="container">
     <div class="cols">
       <div><h4>Flowers Happy</h4><p>Tiệm hoa tươi gửi trọn yêu thương trong từng đoá hoa. Thiết kế theo yêu cầu, giao nhanh trong ngày.</p></div>
-      <div><h4>Mua sắm</h4><a href="/products.html">Tất cả sản phẩm</a><a href="/products.html?category=sinh-nhat">Hoa sinh nhật</a><a href="/products.html?category=tinh-yeu">Hoa tình yêu</a><a href="/products.html?category=khai-truong">Hoa khai trương</a></div>
+      <div><h4>Mua sắm</h4><a href="/products.html">Tất cả sản phẩm</a><a href="/custom.html">Đặt hoa theo yêu cầu</a><a href="/products.html?category=sinh-nhat">Hoa sinh nhật</a><a href="/products.html?category=tinh-yeu">Hoa tình yêu</a><a href="/products.html?category=khai-truong">Hoa khai trương</a></div>
       <div><h4>Liên hệ</h4><ul class="contact">
         <li>${ICONS.mapPin}<span>Địa chỉ cửa hàng (cập nhật)</span></li>
         <li>${ICONS.phone}<span>Hotline (cập nhật)</span></li>
@@ -196,7 +194,6 @@ function renderLayout() {
   </div>`;
   document.body.appendChild(footer);
   updateCartCount();
-  updateQuoteNotice();
   renderCompareBar();
   cleanCompare();
 }
@@ -211,21 +208,11 @@ async function updateCartCount() {
   } catch { /* bỏ qua */ }
 }
 
-// Chấm đỏ ở mục "Đơn hàng của tôi" khi cửa hàng đã báo giá, chờ khách trả lời
-async function updateQuoteNotice() {
-  if (!Auth.token || !$('#quoteDot')) return;
-  try {
-    const { data } = await api('/orders/my/quote-count');
-    ['#quoteDot', '#quoteDotMenu'].forEach((s) => $(s)?.classList.toggle('hidden', !data.count));
-    if (data.count) $('#quoteDot').title = `${data.count} đơn có báo giá cần bạn trả lời`;
-  } catch { /* bỏ qua */ }
-}
-
-// Thêm vào giỏ. options: { customerRequest, stemChanges: [{ flowerType, stems }] }. Trả về true nếu thành công
+// Thêm vào giỏ. options: { stemChanges: [{ flowerType, stems }] }. Trả về true nếu thành công
 async function addToCart(productId, quantity = 1, options = {}) {
   if (!Auth.token) { toast('Vui lòng đăng nhập để thêm vào giỏ. Đang chuyển tới trang đăng nhập...', 'err'); setTimeout(() => Auth.goLogin(), 1500); return false; }
   try {
-    await api('/cart/items', { method: 'POST', body: { productId, quantity, customerRequest: options.customerRequest || '', stemChanges: options.stemChanges || [] } });
+    await api('/cart/items', { method: 'POST', body: { productId, quantity, stemChanges: options.stemChanges || [] } });
     toast('Đã thêm vào giỏ hàng');
     updateCartCount();
     return true;

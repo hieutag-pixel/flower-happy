@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const Order = require('../models/Order');
+const CustomOrder = require('../models/CustomOrder');
 const Product = require('../models/Product');
 const Discount = require('../models/Discount');
 const { AppError, asyncHandler, escapeRegex, getPaging } = require('../utils/helpers');
@@ -40,24 +41,24 @@ exports.stats = asyncHandler(async (req, res) => {
 
   const fmt = { day: '%Y-%m-%d', month: '%Y-%m', year: '%Y' }[period];
 
-  const [revenue, summaryArr, statusCount, bestSellers, lowStock, totalUsers, totalProducts, activeDiscounts] = await Promise.all([
-    // Doanh thu theo ngày/tháng/năm (chỉ đơn hoàn thành)
-    Order.aggregate([
-      { $match: { status: 'completed', createdAt: { $gte: from, $lte: to } } },
-      {
-        $group: {
-          _id: { $dateToString: { format: fmt, date: '$createdAt', timezone: '+07:00' } },
-          revenue: { $sum: '$total' },
-          orders: { $sum: 1 },
-        },
+  // Doanh thu theo ngày/tháng/năm (chỉ đơn hoàn thành) - tính cho cả đơn hàng thường và đơn theo yêu cầu
+  const revenueBy = (Model) => Model.aggregate([
+    { $match: { status: 'completed', createdAt: { $gte: from, $lte: to } } },
+    {
+      $group: {
+        _id: { $dateToString: { format: fmt, date: '$createdAt', timezone: '+07:00' } },
+        revenue: { $sum: '$total' },
+        orders: { $sum: 1 },
       },
-      { $sort: { _id: 1 } },
-    ]),
-    Order.aggregate([
-      { $match: { status: 'completed', createdAt: { $gte: from, $lte: to } } },
-      { $group: { _id: null, revenue: { $sum: '$total' }, orders: { $sum: 1 } } },
-    ]),
-    Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    },
+  ]);
+  const countBy = (Model) => Model.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]);
+
+  const [shopRev, customRev, statusCount, customStatusCount, bestSellers, lowStock, totalUsers, totalProducts, activeDiscounts] = await Promise.all([
+    revenueBy(Order),
+    revenueBy(CustomOrder),
+    countBy(Order),
+    countBy(CustomOrder),
     Product.find({ deleted: false }).sort({ sold: -1 }).limit(5).select('name thumbnail sold stock'),
     Product.find({ deleted: false, stock: { $lte: 5 } }).sort({ stock: 1 }).limit(10).select('name thumbnail stock sold'),
     User.countDocuments({ role: 'client' }),
@@ -65,19 +66,36 @@ exports.stats = asyncHandler(async (req, res) => {
     Discount.countDocuments({ status: true, endDate: { $gte: new Date() } }),
   ]);
 
+  // Gộp 2 loại đơn theo từng mốc thời gian (biểu đồ hiện tổng, tooltip tách riêng)
+  const byKey = {};
+  const add = (rows, field) => rows.forEach((r) => {
+    const k = (byKey[r._id] ||= { _id: r._id, revenue: 0, orders: 0, shopRevenue: 0, customRevenue: 0 });
+    k.revenue += r.revenue;
+    k.orders += r.orders;
+    k[field] += r.revenue;
+  });
+  add(shopRev, 'shopRevenue');
+  add(customRev, 'customRevenue');
+  const revenue = Object.values(byKey).sort((a, b) => a._id.localeCompare(b._id));
+  const sum = (rows, f) => rows.reduce((s, r) => s + r[f], 0);
+
   res.json({
     success: true,
     data: {
       range: { from, to, period },
       summary: {
-        revenue: summaryArr[0]?.revenue || 0,
-        completedOrders: summaryArr[0]?.orders || 0,
+        revenue: sum(revenue, 'revenue'),
+        shopRevenue: sum(shopRev, 'revenue'),
+        customRevenue: sum(customRev, 'revenue'),
+        completedOrders: sum(shopRev, 'orders'),
+        completedCustomOrders: sum(customRev, 'orders'),
         totalUsers,
         totalProducts,
         activeDiscounts,
       },
       revenue,
       statusCount: Object.fromEntries(statusCount.map((s) => [s._id, s.count])),
+      customStatusCount: Object.fromEntries(customStatusCount.map((s) => [s._id, s.count])),
       bestSellers,
       lowStock,
     },

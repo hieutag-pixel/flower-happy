@@ -92,7 +92,7 @@ DATN1/
 │       └── seed/             ← dữ liệu mẫu + script nạp dữ liệu
 └── frontend/
     ├── index.html, products.html, product.html, cart.html, checkout.html,
-    │   orders.html, account.html, login.html, register.html,
+    │   custom.html (đặt hoa theo yêu cầu), orders.html, account.html, login.html, register.html,
     │   posts.html, post.html, compare.html
     ├── css/style.css
     ├── js/                   ← common.js (dùng chung) + 1 file cho mỗi trang
@@ -110,8 +110,9 @@ DATN1/
 | Sản phẩm + Ảnh sản phẩm + Thành phần sản phẩm | `products` | Ảnh và thành phần **nhúng** trong sản phẩm (cách làm chuẩn của MongoDB) |
 | Loại sản phẩm + Sản phẩm–Loại | `categories` + mảng `product.categories` | Quan hệ n-n không cần bảng trung gian |
 | Loại hoa | `flowertypes` | Có `pricePerStem` (giá mỗi cành) |
-| Giỏ hàng | `carts` | Mỗi người 1 giỏ, nhiều dòng sản phẩm; mỗi dòng có `stemChanges`, `adjustAmount`, `customerRequest` |
-| Đơn hàng + Chi tiết đơn hàng | `orders` | Chi tiết **nhúng** trong đơn, lưu tên + giá + số cành + giá mỗi cành tại thời điểm mua, kèm báo giá yêu cầu của khách |
+| Giỏ hàng | `carts` | Mỗi người 1 giỏ, nhiều dòng sản phẩm; mỗi dòng có `stemChanges`, `adjustAmount` |
+| Đơn hàng + Chi tiết đơn hàng | `orders` | Chi tiết **nhúng** trong đơn, lưu tên + giá + số cành + giá mỗi cành tại thời điểm mua |
+| *(chưa có trong ERD)* | `customorders` | Đơn theo yêu cầu: kiểu dáng + danh sách loại hoa và số cành (nhúng), mã `YC-...` |
 | Mã giảm giá | `discounts` | |
 | Bài viết | `posts` | |
 | *(chưa có trong ERD)* | `reviews` | Đánh giá/bình luận – use case có nhưng ERD thiếu |
@@ -120,9 +121,9 @@ DATN1/
 
 ## 4. Chức năng đã làm (theo Use Case)
 
-**Khách hàng:** đăng ký, đăng nhập/đăng xuất, quản lý tài khoản (sửa thông tin, đổi mật khẩu, sổ địa chỉ), tìm kiếm – lọc theo dịp/kiểu/giá – sắp xếp – phân trang sản phẩm, xem chi tiết (thành phần hoa, ảnh), **tăng/giảm số cành từng loại hoa** (giá cập nhật ngay), **gửi yêu cầu riêng và nhận báo giá**, giỏ hàng (đổi số lượng, xoá), áp mã giảm giá, đặt hàng (ngày giao, khung giờ, lời nhắn thiệp), lịch sử đơn + huỷ đơn khi đang chờ xác nhận, đánh giá sản phẩm (chỉ khi đã nhận hàng), xem bài viết, so sánh tối đa 4 sản phẩm.
+**Khách hàng:** đăng ký, đăng nhập/đăng xuất, quản lý tài khoản (sửa thông tin, đổi mật khẩu, sổ địa chỉ), tìm kiếm – lọc theo dịp/kiểu/giá – sắp xếp – phân trang sản phẩm, xem chi tiết (thành phần hoa, ảnh), **tăng/giảm số cành từng loại hoa** (giá cập nhật ngay), **đặt hoa theo yêu cầu** (tự chọn kiểu dáng, loại hoa, số cành, giá hiện ngay), giỏ hàng (đổi số lượng, xoá), áp mã giảm giá, đặt hàng (ngày giao, khung giờ, lời nhắn thiệp), lịch sử đơn (tách Đơn mua sẵn / Đơn theo yêu cầu) + huỷ đơn khi đang chờ xác nhận, đánh giá sản phẩm (chỉ khi đã nhận hàng), xem bài viết, so sánh tối đa 4 sản phẩm.
 
-**Admin:** thống kê doanh thu theo ngày/tháng/năm, đếm đơn theo trạng thái, top bán chạy, sắp hết hàng; quản lý đơn (lọc theo trạng thái / thanh toán / "Chờ báo giá", sắp xếp **đặt trước xử lý trước** (mặc định) hoặc mới nhất trước, đơn "Chờ xác nhận" được tô nổi bật, báo giá yêu cầu của khách, cập nhật trạng thái theo luồng Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành, huỷ đơn tự hoàn kho); quản lý sản phẩm (thêm/sửa/xoá mềm/ẩn hiện, upload ảnh, thành phần hoa với số cành Min/Max và "Cho tăng giảm"); loại sản phẩm; loại hoa (có giá mỗi cành); mã giảm giá (thêm, sửa); người dùng (xem, khoá, tìm kiếm, phân trang); bài viết.
+**Admin:** thống kê doanh thu theo ngày/tháng/năm, đếm đơn theo trạng thái, top bán chạy, sắp hết hàng; quản lý **2 loại đơn** ở 2 mục riêng: *Đơn hàng chính* và *Đơn theo yêu cầu* (mỗi mục hiện số đơn chờ xác nhận; lọc theo trạng thái / thanh toán, sắp xếp **đặt trước xử lý trước** (mặc định) hoặc mới nhất trước, đơn "Chờ xác nhận" được tô nổi bật, cập nhật trạng thái theo luồng Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành (đơn theo yêu cầu có thêm bước Đang cắm hoa), huỷ đơn chính tự hoàn kho); loại sản phẩm có **phí kiểu dáng** cho thẻ Kiểu dáng; quản lý sản phẩm (thêm/sửa/xoá mềm/ẩn hiện, upload ảnh, thành phần hoa với số cành Min/Max và "Cho tăng giảm"); loại sản phẩm; loại hoa (có giá mỗi cành); mã giảm giá (thêm, sửa); người dùng (xem, khoá, tìm kiếm, phân trang); bài viết.
 
 ### Tăng/giảm số cành
 
@@ -130,14 +131,16 @@ DATN1/
 - Ở trang chi tiết, khách bấm − / + trong khoảng Min–Max. Giá = giá sản phẩm + Σ (số cành chọn − số cành mặc định) × giá mỗi cành (tăng thì cộng, giảm thì trừ).
 - Client chỉ gửi `{ flowerType, stems }`. **Server tự tính lại tiền từ database** và kiểm tra min/max ở giỏ hàng và khi đặt hàng (không tin giá client gửi). Không còn phụ thu cố định `SWAP_FEE`.
 
-### Luồng "Yêu cầu của khách hàng" có báo giá
+### Đặt hoa theo yêu cầu (menu chính)
 
-1. Khách ghi yêu cầu (ví dụ "Thêm thiệp lớn, gói giấy màu kem...") ở trang sản phẩm → đặt hàng → dòng sản phẩm có `requestStatus = waiting_quote`.
-2. Admin vào **Đơn hàng** (lọc "Chờ báo giá") → Chi tiết → nhập phụ thu + ghi chú → **Gửi báo giá** → `quoted`. (`PUT /api/orders/:id/items/:itemId/quote`, chỉ admin)
-3. Khách thấy **chấm đỏ** ở mục "Đơn hàng của tôi" → bấm **Đồng ý** (`accepted`, phụ thu được cộng vào tổng) hoặc **Từ chối** (`rejected`, phụ thu = 0, cửa hàng làm theo mẫu gốc). (`PUT /api/orders/:id/items/:itemId/quote-response`, chỉ chủ đơn)
-4. Khi đơn còn dòng `waiting_quote` hoặc `quoted`, admin **không thể** chuyển đơn sang "Đã xác nhận".
+Thay cho luồng "Yêu cầu của khách hàng + báo giá" cũ (đã bỏ).
 
-Tổng đơn = Tạm tính + Phí ship − Giảm giá + Phụ thu các yêu cầu khách đã đồng ý (`requestFeeTotal`).
+1. Khách vào menu **Đặt hoa theo yêu cầu** (`/custom.html`): chọn 1 kiểu dáng (thẻ loại *Kiểu dáng*: bó, giỏ, bình, hộp, hoa khô), chọn loại hoa và số cành (tối đa 8 loại, 150 cành), tông màu, mô tả thêm, thông tin giao hàng. Ngày giao sớm nhất là ngày mai.
+2. Giá hiện ngay: **Tổng = Phí kiểu dáng + Σ (số cành × giá mỗi cành) + Phí ship** (miễn ship từ 500.000đ). Server tính lại từ database khi đặt, không tin giá client gửi, không có phụ thu sau.
+3. Đơn lưu ở collection riêng `customorders`, mã `YC-<ngày><tháng><năm>-<STT>`. Luồng: Chờ xác nhận → Đã xác nhận → Đang cắm hoa → Đang giao → Hoàn thành; huỷ được ở các bước chưa hoàn thành (khách tự huỷ khi còn Chờ xác nhận).
+4. Admin xử lý ở mục **Đơn theo yêu cầu**, có ô *Lời nhắn cho khách* (ví dụ báo đổi loại hoa vì hết hàng). Doanh thu ở trang thống kê cộng cả hai loại đơn.
+
+API: `GET /api/custom-orders/options`, `POST /api/custom-orders/preview`, `POST /api/custom-orders`, `GET /api/custom-orders/my`, `PUT /api/custom-orders/:id/cancel`; admin: `GET /api/custom-orders`, `GET /api/custom-orders/:id`, `PUT /api/custom-orders/:id/status`.
 
 ---
 
@@ -148,6 +151,7 @@ Mã đơn có dạng `FH-<ngày><tháng><năm>-<STT>`, ví dụ `FH-14112026-003
 - `FH`: viết tắt Flower Happy.
 - `14112026`: ngày đặt 14/11/2026 (giờ Việt Nam).
 - `003`: đơn thứ 3 đặt trong ngày đó, mỗi ngày đếm lại từ 001.
+- Đơn theo yêu cầu dùng đầu mã `YC` và đánh số riêng, ví dụ `YC-20112026-001`.
 
 ## 5. ⚠️ Những điểm còn thiếu / cần bạn quyết định
 
@@ -156,7 +160,7 @@ Mã đơn có dạng `FH-<ngày><tháng><năm>-<STT>`, ví dụ `FH-14112026-003
    - Use case có **"Quản lý danh mục bài viết"** nhưng ERD không có bảng → chưa làm. Đề xuất bỏ, hoặc thêm bảng *Danh mục bài viết* vào ERD.
    - Use case có **"Bình luận"** và **"Đánh giá đơn hàng"** nhưng ERD thiếu bảng → đã **thêm bảng `reviews`**, cần vẽ bổ sung vào ERD.
    - Bảng Sản phẩm có cả "mã danh mục" lẫn bảng n-n "Sản phẩm – Loại" (trùng ý) → đã gộp thành 1 quan hệ n-n, loại thẻ phân biệt *Dịp tặng* / *Kiểu dáng*.
-2. **Thanh toán online (MoMo/VNPay) chưa tích hợp** – cần đăng ký tài khoản sandbox của cổng thanh toán. Hiện có COD và Chuyển khoản (admin tự đánh dấu "đã thanh toán").
+2. **Thanh toán online (MoMo/VNPay) chưa tích hợp** – cần đăng ký tài khoản sandbox của cổng thanh toán. Hiện có COD và Chuyển khoản (admin tự đánh dấu "đã thanh toán"). Đã bỏ lựa chọn MoMo còn sót trong dữ liệu vì chưa dùng được.
 3. **Dữ liệu mẫu là giả**: giá, tồn kho, mô tả sản phẩm, thông tin liên hệ ở chân trang ("cập nhật") – hãy sửa lại cho đúng.
 4. Chưa có: quên mật khẩu qua email, gửi email xác nhận đơn, đưa web lên hosting (deploy). Có thể làm tiếp nếu giảng viên yêu cầu.
 

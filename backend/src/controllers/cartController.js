@@ -104,7 +104,6 @@ const buildCartResponse = async (cart) => {
             const ch = stemChanges.find((x) => String(x.flowerType) === String(c.flowerType._id));
             return { flowerName: c.flowerType.name, stems: ch ? ch.stems : c.stems, defaultStems: c.stems };
           }),
-        customerRequest: i.customerRequest,
         lineTotal: unitPrice * i.quantity,
         available: inStock && !warning,
         warning,
@@ -121,10 +120,9 @@ exports.getCart = asyncHandler(async (req, res) => {
   res.json({ success: true, data: await buildCartResponse(cart) });
 });
 
-// POST /api/cart/items  { productId, quantity, customerRequest, stemChanges: [{ flowerType, stems }] }
+// POST /api/cart/items  { productId, quantity, stemChanges: [{ flowerType, stems }] }
 exports.addItem = asyncHandler(async (req, res) => {
   const { productId } = req.body;
-  const customerRequest = String(req.body.customerRequest || '').trim().slice(0, 500);
   const quantity = Math.max(parseInt(req.body.quantity) || 1, 1);
   const product = await Product.findOne({ _id: productId, status: true, deleted: false }).populate(FLOWER_POPULATE);
   if (!product) throw new AppError('Sản phẩm không tồn tại hoặc đã ngừng bán', 404);
@@ -136,19 +134,18 @@ exports.addItem = asyncHandler(async (req, res) => {
   const existing = cart.items.find(
     (i) =>
       i.product.toString() === String(productId) &&
-      (i.customerRequest || '') === customerRequest &&
       stemKey(i.stemChanges) === stemKey(stemChanges)
   );
   const sameProductQty = cart.items.filter((i) => i.product.toString() === String(productId)).reduce((s, i) => s + i.quantity, 0);
   if (sameProductQty + quantity > product.stock) throw new AppError(`Chỉ còn ${product.stock} sản phẩm trong kho`);
 
   if (existing) existing.quantity += quantity;
-  else cart.items.push({ product: productId, quantity, customerRequest, stemChanges, adjustAmount });
+  else cart.items.push({ product: productId, quantity, stemChanges, adjustAmount });
   await cart.save();
   res.status(201).json({ success: true, message: 'Đã thêm vào giỏ hàng', data: await buildCartResponse(cart) });
 });
 
-// PUT /api/cart/items/:itemId  { quantity, customerRequest }
+// PUT /api/cart/items/:itemId  { quantity }
 exports.updateItem = asyncHandler(async (req, res) => {
   const cart = await getOrCreateCart(req.user._id);
   const item = cart.items.id(req.params.itemId);
@@ -163,7 +160,6 @@ exports.updateItem = asyncHandler(async (req, res) => {
     if (product && qty + others > product.stock) throw new AppError(`Chỉ còn ${product.stock} sản phẩm trong kho`);
     item.quantity = qty;
   }
-  if (req.body.customerRequest !== undefined) item.customerRequest = String(req.body.customerRequest).trim().slice(0, 500);
   await cart.save();
   res.json({ success: true, data: await buildCartResponse(cart) });
 });

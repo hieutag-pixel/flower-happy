@@ -18,17 +18,18 @@ module.exports = {
   },
 
   // type: occasion = Dịp tặng, style = Kiểu dáng
+  // basePrice: phí kiểu dáng (giấy gói, giỏ, bình, hộp) dùng ở trang "Đặt hoa theo yêu cầu"
   categories: [
     { name: 'Sinh nhật', type: 'occasion' },
     { name: 'Tình yêu', type: 'occasion' },
     { name: 'Chúc mừng', type: 'occasion' },
     { name: 'Kỷ niệm', type: 'occasion' },
     { name: 'Khai trương', type: 'occasion' },
-    { name: 'Bó hoa', type: 'style' },
-    { name: 'Giỏ hoa', type: 'style' },
-    { name: 'Bình hoa', type: 'style' },
-    { name: 'Hộp hoa', type: 'style' },
-    { name: 'Hoa khô', type: 'style' },
+    { name: 'Bó hoa', type: 'style', basePrice: 50000, description: 'Giấy gói Hàn Quốc, nơ lụa' },
+    { name: 'Giỏ hoa', type: 'style', basePrice: 120000, description: 'Giỏ mây đan tay, xốp cắm giữ nước' },
+    { name: 'Bình hoa', type: 'style', basePrice: 150000, description: 'Bình gốm hoặc thuỷ tinh, khách giữ lại bình' },
+    { name: 'Hộp hoa', type: 'style', basePrice: 180000, description: 'Hộp giấy cứng hoặc mica, rêu giữ ẩm' },
+    { name: 'Hoa khô', type: 'style', basePrice: 60000, description: 'Bó nhỏ gói giấy kraft, để được lâu' },
   ],
 
   // pricePerStem: giá mỗi cành (VND) - dùng khi khách tăng/giảm số cành
@@ -46,6 +47,16 @@ module.exports = {
     { name: 'Cẩm chướng', color: 'Hồng', pricePerStem: 15000 },
     { name: 'Hoa baby', color: 'Trắng', pricePerStem: 20000 },
     { name: 'Lá bạc', color: 'Xanh', pricePerStem: 10000 },
+  ],
+
+  // Đơn theo yêu cầu mẫu: [kiểu dáng (slug), [[tên loại hoa, số cành]...], tông màu, ghi chú, trạng thái]
+  customOrders: [
+    ['bo-hoa', [['Hoa hồng đỏ', 20], ['Hoa baby', 3]], 'Đỏ', 'Giấy gói đen, nơ đỏ', 'completed'],
+    ['gio-hoa', [['Hướng dương', 5], ['Cúc tana', 15], ['Lá bạc', 4]], 'Vàng tươi', 'Giỏ to để chúc mừng khai trương', 'completed'],
+    ['hop-hoa', [['Hoa hồng hồng', 15], ['Cẩm chướng', 6]], 'Pastel', '', 'making'],
+    ['binh-hoa', [['Cẩm tú cầu', 2], ['Hoa hồng trắng', 10]], 'Trắng – xanh', 'Bình thuỷ tinh trong', 'confirmed'],
+    ['bo-hoa', [['Hoa hồng tím', 12], ['Lavender khô', 20]], 'Tím', 'Thêm thiệp lớn', 'pending'],
+    ['hoa-kho', [['Lavender khô', 30]], 'Tím', '', 'cancelled'],
   ],
 
   // components: [tên loại hoa, số cành mặc định, cho tăng giảm, (min cành), (max cành)]

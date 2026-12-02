@@ -3,13 +3,9 @@ const Product = require('../models/Product');
 const Discount = require('../models/Discount');
 const Cart = require('../models/Cart');
 const { getOrCreateCart, buildCartResponse } = require('./cartController');
-const { AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode } = require('../utils/helpers');
-
-const calcShipping = (subTotal) => {
-  const fee = Number(process.env.SHIPPING_FEE || 30000);
-  const freeFrom = Number(process.env.FREE_SHIP_FROM || 500000);
-  return subTotal >= freeFrom ? 0 : fee;
-};
+const {
+  AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode, calcShipping, checkDeliveryDate, checkReceiver,
+} = require('../utils/helpers');
 
 // Số lần tài khoản đã dùng một mã (không tính đơn đã huỷ vì huỷ đơn thì hoàn lại lượt)
 const usedByUser = (discountId, userId) =>
@@ -37,12 +33,6 @@ const genCode = async () => {
   const today = await Order.find({ code: { $regex: `^${prefix}` } }).select('code');
   const last = today.reduce((m, o) => Math.max(m, Number(o.code.slice(prefix.length)) || 0), 0);
   return orderCode(now, last + 1);
-};
-
-// Tính lại tổng tiền đơn: chỉ cộng phụ thu của những yêu cầu khách ĐÃ ĐỒNG Ý
-const recalcTotal = (order) => {
-  order.requestFeeTotal = order.items.reduce((s, i) => s + (i.requestStatus === 'accepted' ? i.requestFee : 0), 0);
-  order.total = Math.max(order.subTotal + order.shippingFee - order.discountAmount, 0) + order.requestFeeTotal;
 };
 
 // Hoàn lại tồn kho khi huỷ đơn
@@ -114,13 +104,9 @@ exports.myDiscounts = asyncHandler(async (req, res) => {
 // POST /api/orders - Đặt hàng từ giỏ
 exports.create = asyncHandler(async (req, res) => {
   const { receiverName, receiverPhone, shippingAddress, deliveryDate, deliveryTimeSlot, cardMessage, note, discountCode } = req.body;
-  const paymentMethod = req.body.paymentMethod || 'COD';
-  if (!receiverName || !receiverPhone || !shippingAddress) throw new AppError('Vui lòng nhập đủ thông tin người nhận');
-  if (!/^0\d{9}$/.test(String(receiverPhone).trim())) throw new AppError('Số điện thoại người nhận không hợp lệ (10 số, bắt đầu bằng 0)');
-  // Ngày giao bắt buộc và không được ở quá khứ (so theo ngày ở giờ Việt Nam)
-  if (!deliveryDate || Number.isNaN(new Date(deliveryDate).getTime())) throw new AppError('Vui lòng chọn ngày giao hàng');
-  const todayVN = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
-  if (new Date(deliveryDate).toISOString().slice(0, 10) < todayVN) throw new AppError('Ngày giao không được ở quá khứ');
+  const paymentMethod = req.body.paymentMethod === 'BANKING' ? 'BANKING' : 'COD';
+  checkReceiver(req.body);
+  checkDeliveryDate(deliveryDate); // bắt buộc, không ở quá khứ
 
   const cartDoc = await getOrCreateCart(req.user._id);
   const cart = await buildCartResponse(cartDoc);
@@ -170,8 +156,6 @@ exports.create = asyncHandler(async (req, res) => {
       stemChanges: i.stemChanges,
       adjustAmount: i.adjustAmount,
       quantity: i.quantity,
-      customerRequest: i.customerRequest,
-      requestStatus: i.customerRequest ? 'waiting_quote' : 'none', // có yêu cầu thì chờ cửa hàng báo giá
     })),
     subTotal: cart.subTotal,
     shippingFee,
@@ -213,37 +197,6 @@ exports.myOrders = asyncHandler(async (req, res) => {
   res.json({ success: true, data });
 });
 
-// GET /api/orders/my/quote-count - Số đơn đã được báo giá, đang chờ khách trả lời (hiện chấm đỏ trên header)
-exports.myQuoteCount = asyncHandler(async (req, res) => {
-  const count = await Order.countDocuments({ user: req.user._id, status: 'pending', 'items.requestStatus': 'quoted' });
-  res.json({ success: true, data: { count } });
-});
-
-// PUT /api/orders/:id/items/:itemId/quote-response  { accept: true|false } - Khách trả lời báo giá (chỉ chủ đơn)
-exports.respondQuote = asyncHandler(async (req, res) => {
-  const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
-  if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
-  if (order.status !== 'pending') throw new AppError('Đơn hàng đã được xử lý, không thể thay đổi');
-  const item = order.items.id(req.params.itemId);
-  if (!item) throw new AppError('Không tìm thấy sản phẩm trong đơn', 404);
-  if (item.requestStatus !== 'quoted') throw new AppError('Yêu cầu này chưa được báo giá hoặc đã trả lời rồi');
-
-  if (req.body.accept === true) {
-    item.requestStatus = 'accepted'; // cộng phụ thu vào tổng
-  } else if (req.body.accept === false) {
-    item.requestStatus = 'rejected'; // không phụ thu, cửa hàng làm theo mẫu gốc
-    item.requestFee = 0;
-  } else throw new AppError('Vui lòng chọn Đồng ý hoặc Từ chối');
-
-  recalcTotal(order);
-  await order.save();
-  res.json({
-    success: true,
-    message: item.requestStatus === 'accepted' ? 'Đã đồng ý báo giá' : 'Đã từ chối, cửa hàng sẽ làm theo mẫu gốc',
-    data: order,
-  });
-});
-
 // GET /api/orders/:id - Chi tiết đơn (chủ đơn hoặc admin)
 exports.detail = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id).populate('user', 'fullName email phone');
@@ -266,14 +219,13 @@ exports.cancelByUser = asyncHandler(async (req, res) => {
 });
 
 // ===== ADMIN =====
-// GET /api/orders?status=&paymentStatus=unpaid|paid&request=waiting_quote|quoted&sort=asc|desc&q=&page=
+// GET /api/orders?status=&paymentStatus=unpaid|paid&sort=asc|desc&q=&page=
 // Mặc định sắp xếp cũ → mới (asc): khách đặt trước được xác nhận trước
 exports.adminList = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPaging(req.query, 15);
   const filter = {};
   if (req.query.status) filter.status = req.query.status;
   if (['unpaid', 'paid'].includes(req.query.paymentStatus)) filter.paymentStatus = req.query.paymentStatus;
-  if (['waiting_quote', 'quoted'].includes(req.query.request)) filter['items.requestStatus'] = req.query.request;
   if (req.query.q) {
     const r = { $regex: escapeRegex(req.query.q), $options: 'i' };
     filter.$or = [{ code: r }, { receiverName: r }, { receiverPhone: r }];
@@ -304,9 +256,6 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   if (status && status !== order.status) {
     if (!FLOW[order.status].includes(status))
       throw new AppError(`Không thể chuyển từ "${order.status}" sang "${status}"`);
-    // Còn yêu cầu chưa báo giá / khách chưa trả lời thì chưa được xác nhận đơn
-    if (status === 'confirmed' && order.items.some((i) => ['waiting_quote', 'quoted'].includes(i.requestStatus)))
-      throw new AppError('Đơn còn yêu cầu của khách chưa báo giá hoặc khách chưa trả lời báo giá, chưa thể xác nhận');
     order.status = status;
     if (status === 'cancelled') {
       order.cancelReason = cancelReason || 'Cửa hàng huỷ';
@@ -318,28 +267,4 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   if (order.status === 'completed') order.paymentStatus = 'paid';
   await order.save();
   res.json({ success: true, message: 'Cập nhật đơn hàng thành công', data: order });
-});
-
-// PUT /api/orders/:id/items/:itemId/quote  { requestFee, adminNote } - Cửa hàng báo giá yêu cầu của khách
-exports.adminQuote = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id);
-  if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
-  if (order.status !== 'pending') throw new AppError('Chỉ báo giá được cho đơn đang chờ xác nhận');
-  const item = order.items.id(req.params.itemId);
-  if (!item) throw new AppError('Không tìm thấy sản phẩm trong đơn', 404);
-  if (!['waiting_quote', 'quoted'].includes(item.requestStatus))
-    throw new AppError('Sản phẩm này không có yêu cầu cần báo giá hoặc khách đã trả lời');
-
-  const rawFee = req.body.requestFee;
-  if (rawFee === undefined || rawFee === null || String(rawFee).trim() === '')
-    throw new AppError('Vui lòng nhập số tiền phụ thu (nhập 0 nếu không tính thêm)');
-  const fee = Number(rawFee);
-  if (!Number.isInteger(fee) || fee < 0) throw new AppError('Phụ thu phải là số nguyên không âm');
-  item.requestFee = fee;
-  item.adminNote = String(req.body.adminNote || '').trim().slice(0, 500);
-  item.requestStatus = 'quoted';
-
-  recalcTotal(order);
-  await order.save();
-  res.json({ success: true, message: 'Đã gửi báo giá cho khách', data: order });
 });

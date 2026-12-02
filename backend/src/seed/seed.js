@@ -11,6 +11,7 @@ const FlowerType = require('../models/FlowerType');
 const Product = require('../models/Product');
 const Cart = require('../models/Cart');
 const Order = require('../models/Order');
+const CustomOrder = require('../models/CustomOrder');
 const Discount = require('../models/Discount');
 const Post = require('../models/Post');
 const Review = require('../models/Review');
@@ -24,7 +25,7 @@ const IMG = (f) => `/images/products/${f}`;
     await mongoose.connect(process.env.MONGODB_URI);
     console.log('Đã kết nối', mongoose.connection.name, '- bắt đầu xoá dữ liệu cũ...');
     await Promise.all(
-      [User, Address, Category, FlowerType, Product, Cart, Order, Discount, Post, Review].map((M) => M.deleteMany({}))
+      [User, Address, Category, FlowerType, Product, Cart, Order, CustomOrder, Discount, Post, Review].map((M) => M.deleteMany({}))
     );
 
     // 1. Người dùng
@@ -96,10 +97,6 @@ const IMG = (f) => `/images/products/${f}`;
           stemChanges: [],
           adjustAmount: 0,
           quantity: k === 0 ? 1 + (i % 2) : 1,
-          customerRequest: '',
-          requestFee: 0,
-          requestStatus: 'none',
-          adminNote: '',
         };
         // Vài đơn mẫu có tăng số cành để demo tiền chênh lệch
         const comp = p.components.find((c) => c.adjustable && c.maxStems > c.stems);
@@ -111,10 +108,6 @@ const IMG = (f) => `/images/products/${f}`;
         }
         return item;
       });
-      // Đơn mẫu có "Yêu cầu của khách hàng": 1 đơn đã báo giá (khách@ thấy ngay), 1 đơn đang chờ báo giá
-      if (i === 6) Object.assign(items[0], { customerRequest: 'Thêm thiệp lớn, gói giấy màu kem', requestFee: 30000, requestStatus: 'quoted', adminNote: 'Thiệp khổ A5 + giấy gói kem nhập khẩu' });
-      if (i === 14) Object.assign(items[0], { customerRequest: 'Đổi hoa sang tông trắng, thêm nơ lụa', requestStatus: 'waiting_quote' });
-
       const subTotal = items.reduce((s, it) => s + (it.price + it.adjustAmount) * it.quantity, 0);
       const shippingFee = subTotal >= 500000 ? 0 : 30000;
       const createdAt = new Date(now - (i * 1.2 + 0.5) * 864e5);
@@ -131,7 +124,6 @@ const IMG = (f) => `/images/products/${f}`;
         subTotal,
         shippingFee,
         discountAmount: 0,
-        requestFeeTotal: 0, // phụ thu chỉ cộng khi khách đồng ý
         total: subTotal + shippingFee,
         paymentMethod: 'COD',
         paymentStatus: status === 'completed' ? 'paid' : 'unpaid',
@@ -151,6 +143,55 @@ const IMG = (f) => `/images/products/${f}`;
         o.code = orderCode(o.createdAt, seqByDay[day]);
       });
     await Order.insertMany(orders, { timestamps: false });
+
+    // 6b. Đơn theo yêu cầu mẫu (khách tự chọn kiểu dáng + loại hoa), mã YC-<ngày>-<STT>
+    const shipOf = (sub) => (sub >= Number(process.env.FREE_SHIP_FROM || 500000) ? 0 : Number(process.env.SHIPPING_FEE || 30000));
+    const customOrders = data.customOrders.map(([styleSlug, picks, colorTone, note, status], i) => {
+      const style = cats.find((c) => c.slug === styleSlug);
+      const fl = picks.map(([name, stems]) => {
+        const f = flowers.find((x) => x.name === name);
+        return { flowerType: f._id, flowerName: f.name, color: f.color, stems, pricePerStem: f.pricePerStem };
+      });
+      const flowerTotal = fl.reduce((s, f) => s + f.stems * f.pricePerStem, 0);
+      const subTotal = style.basePrice + flowerTotal;
+      const shippingFee = shipOf(subTotal);
+      const user = clients[i % clients.length];
+      const createdAt = new Date(now - (i * 3 + 1) * 864e5);
+      return {
+        code: '',
+        user: user._id,
+        style: style._id,
+        styleName: style.name,
+        stylePrice: style.basePrice,
+        flowers: fl,
+        colorTone,
+        note,
+        receiverName: user.fullName,
+        receiverPhone: user.phone,
+        shippingAddress: '12 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh',
+        deliveryDate: new Date(createdAt.getTime() + 2 * 864e5),
+        deliveryTimeSlot: slots[i % slots.length],
+        cardMessage: i % 2 ? '' : 'Gửi người thương ❤',
+        flowerTotal,
+        subTotal,
+        shippingFee,
+        total: subTotal + shippingFee,
+        paymentMethod: i % 3 === 1 ? 'BANKING' : 'COD',
+        paymentStatus: status === 'completed' ? 'paid' : 'unpaid',
+        status,
+        adminNote: status === 'making' ? 'Cửa hàng đang cắm hoa, giao đúng hẹn' : '',
+        cancelReason: status === 'cancelled' ? 'Khách đổi ý' : '',
+        createdAt,
+        updatedAt: createdAt,
+      };
+    });
+    const customSeq = {};
+    [...customOrders].sort((a, b) => a.createdAt - b.createdAt).forEach((o) => {
+      const day = orderCodePrefix(o.createdAt, 'YC');
+      customSeq[day] = (customSeq[day] || 0) + 1;
+      o.code = orderCode(o.createdAt, customSeq[day], 'YC');
+    });
+    await CustomOrder.insertMany(customOrders, { timestamps: false });
 
     // Cập nhật "đã bán" và tồn kho theo các đơn không bị huỷ
     for (const o of orders.filter((x) => x.status !== 'cancelled')) {
@@ -179,7 +220,7 @@ const IMG = (f) => `/images/products/${f}`;
 
     console.log('✅ Seed xong:');
     console.log(`   ${cats.length} loại sản phẩm, ${flowers.length} loại hoa, ${products.length} sản phẩm`);
-    console.log(`   ${discounts.length} mã giảm giá, ${data.posts.length} bài viết, ${orders.length} đơn hàng, ${reviews.length} đánh giá`);
+    console.log(`   ${discounts.length} mã giảm giá, ${data.posts.length} bài viết, ${orders.length} đơn hàng, ${customOrders.length} đơn theo yêu cầu, ${reviews.length} đánh giá`);
     console.log('   Tài khoản admin :', data.users.admin.email, '/', data.users.admin.password);
     console.log('   Tài khoản khách :', data.users.clients[0].email, '/', data.users.clients[0].password);
   } catch (err) {
