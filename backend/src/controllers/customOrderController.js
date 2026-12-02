@@ -4,6 +4,7 @@
 const CustomOrder = require('../models/CustomOrder');
 const Category = require('../models/Category');
 const FlowerType = require('../models/FlowerType');
+const Color = require('../models/Color');
 const {
   AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode,
   shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver,
@@ -12,6 +13,18 @@ const {
 const LIMITS = { maxTypes: 8, maxStemsPerType: 99, maxStemsTotal: 150 }; // giới hạn một đơn
 const LEAD_DAYS = 1; // cần ít nhất 1 ngày để nhập hoa và cắm theo yêu cầu
 const CODE_HEAD = 'YC';
+const MIXED_TONE = 'Phối nhiều màu'; // tông khi khách chọn hoa nhiều màu và muốn phối đều
+
+// Tông màu chỉ được là màu của chính các loại hoa khách chọn (lấy từ database), hoặc phối nhiều màu,
+// hoặc để trống (cửa hàng tự phối). Chọn hồng trắng mà tông "Hồng" là không hợp lệ.
+const checkTone = (tone, lines) => {
+  const t = String(tone || '').trim();
+  if (!t) return '';
+  const colors = [...new Set(lines.map((l) => l.color).filter(Boolean))];
+  if (t === MIXED_TONE && colors.length > 1) return t;
+  if (colors.includes(t)) return t;
+  throw new AppError(`Tông màu "${t}" không có trong các loại hoa bạn chọn. Hãy chọn lại tông màu`);
+};
 
 // Kiểm tra kiểu dáng + danh sách hoa khách gửi, tính tiền từ database.
 // body: { style, flowers: [{ flowerType, stems }] }
@@ -67,13 +80,14 @@ const genCode = async () => {
 
 // GET /api/custom-orders/options - Dữ liệu cho trang đặt theo yêu cầu: kiểu dáng, loại hoa, phí giao, giới hạn
 exports.options = asyncHandler(async (req, res) => {
-  const [styles, flowers] = await Promise.all([
+  const [styles, flowers, colors] = await Promise.all([
     Category.find({ type: 'style', status: true }).sort({ basePrice: 1, name: 1 }).select('name slug basePrice description image'),
     FlowerType.find({ status: true, pricePerStem: { $gt: 0 } }).sort({ name: 1 }).select('name color image pricePerStem'),
+    Color.find().select('name hex'),
   ]);
   res.json({
     success: true,
-    data: { styles, flowers, shipping: shippingConfig(), limits: LIMITS, minDeliveryDate: todayVN(LEAD_DAYS) },
+    data: { styles, flowers, colors, mixedTone: MIXED_TONE, shipping: shippingConfig(), limits: LIMITS, minDeliveryDate: todayVN(LEAD_DAYS) },
   });
 });
 
@@ -91,7 +105,7 @@ exports.create = asyncHandler(async (req, res) => {
   const data = {
     ...calc,
     user: req.user._id,
-    colorTone: String(b.colorTone || '').trim().slice(0, 50),
+    colorTone: checkTone(b.colorTone, calc.flowers),
     note: String(b.note || '').trim().slice(0, 500),
     receiverName: String(b.receiverName).trim(),
     receiverPhone: String(b.receiverPhone).trim(),

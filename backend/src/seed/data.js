@@ -33,6 +33,16 @@ module.exports = {
     { name: 'Hoa khô', type: 'style', basePrice: 60000, description: 'Bó nhỏ gói giấy kraft, để được lâu', image: '/images/products/bo-hoa-lavender-kho-1.png' },
   ],
 
+  // Màu sắc: hex là màu chấm tròn ở phần Tông màu, lấy theo màu cánh hoa thật trong ảnh loại hoa
+  colors: [
+    { name: 'Đỏ', hex: '#a3122a' }, // hồng đỏ
+    { name: 'Hồng', hex: '#e48aa3' }, // cẩm tú cầu, hồng phấn, cẩm chướng
+    { name: 'Trắng', hex: '#f7f5ee' }, // hồng trắng, cúc tana, hoa baby
+    { name: 'Vàng', hex: '#e6b80f' }, // hướng dương, đồng tiền
+    { name: 'Tím', hex: '#8e6fb8' }, // hồng tím, lavender
+    { name: 'Xanh', hex: '#8fa89a' }, // lá bạc
+  ],
+
   // pricePerStem: giá mỗi cành (VND) - dùng khi khách tăng/giảm số cành
   // image: ảnh từng loại hoa (frontend/images/flowers), hiện ở trang Đặt hoa theo yêu cầu
   flowerTypes: [
@@ -52,11 +62,12 @@ module.exports = {
   ],
 
   // Đơn theo yêu cầu mẫu: [kiểu dáng (slug), [[tên loại hoa, số cành]...], tông màu, ghi chú, trạng thái]
+  // Tông màu phải là màu của một loại hoa trong đơn, hoặc 'Phối nhiều màu', hoặc '' (cửa hàng tự phối)
   customOrders: [
     ['bo-hoa', [['Hoa hồng đỏ', 20], ['Hoa baby', 3]], 'Đỏ', 'Giấy gói đen, nơ đỏ', 'completed'],
-    ['gio-hoa', [['Hướng dương', 5], ['Cúc tana', 15], ['Lá bạc', 4]], 'Vàng tươi', 'Giỏ to để chúc mừng khai trương', 'completed'],
-    ['hop-hoa', [['Hoa hồng hồng', 15], ['Cẩm chướng', 6]], 'Pastel', '', 'making'],
-    ['binh-hoa', [['Cẩm tú cầu', 2], ['Hoa hồng trắng', 10]], 'Trắng – xanh', 'Bình thuỷ tinh trong', 'confirmed'],
+    ['gio-hoa', [['Hướng dương', 5], ['Cúc tana', 15], ['Lá bạc', 4]], 'Vàng', 'Giỏ to để chúc mừng khai trương', 'completed'],
+    ['hop-hoa', [['Hoa hồng hồng', 15], ['Cẩm chướng', 6]], 'Hồng', '', 'making'],
+    ['binh-hoa', [['Cẩm tú cầu', 2], ['Hoa hồng trắng', 10]], 'Phối nhiều màu', 'Bình thuỷ tinh trong', 'confirmed'],
     ['bo-hoa', [['Hoa hồng tím', 12], ['Lavender khô', 20]], 'Tím', 'Thêm thiệp lớn', 'pending'],
     ['hoa-kho', [['Lavender khô', 30]], 'Tím', '', 'cancelled'],
   ],

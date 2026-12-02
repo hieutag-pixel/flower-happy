@@ -15,6 +15,7 @@ const crud = require('../controllers/crudFactory');
 
 const Category = require('../models/Category');
 const FlowerType = require('../models/FlowerType');
+const Color = require('../models/Color');
 const Discount = require('../models/Discount');
 const Post = require('../models/Post');
 
@@ -54,10 +55,25 @@ router.delete('/categories/:id', isAdmin, categoryCrud.remove);
 
 // ---------- Loại hoa ----------
 const flowerCrud = crud(FlowerType, { defaultSort: { name: 1 } });
+// Màu của loại hoa lấy từ bảng Màu sắc; nhập màu chưa có thì tạo luôn trong bảng Màu sắc
+const ensureColor = async (req, res, next) => {
+  try {
+    if (req.body.color !== undefined) req.body.color = String(req.body.color || '').trim();
+    if (req.body.color) await Color.ensure(req.body.color);
+    next();
+  } catch (e) { next(e); }
+};
 router.get('/flower-types', optionalAuth, flowerCrud.list);
-router.post('/flower-types', isAdmin, flowerCrud.create);
-router.put('/flower-types/:id', isAdmin, flowerCrud.update);
+router.post('/flower-types', isAdmin, ensureColor, flowerCrud.create);
+router.put('/flower-types/:id', isAdmin, ensureColor, flowerCrud.update);
 router.delete('/flower-types/:id', isAdmin, flowerCrud.remove);
+
+// ---------- Màu sắc (màu loại hoa, tông màu ở trang Đặt hoa theo yêu cầu) ----------
+const colorCrud = crud(Color, { defaultSort: { name: 1 } });
+router.get('/colors', optionalAuth, colorCrud.list);
+router.post('/colors', isAdmin, colorCrud.create);
+router.put('/colors/:id', isAdmin, colorCrud.update);
+router.delete('/colors/:id', isAdmin, colorCrud.remove);
 
 // ---------- Mã giảm giá (admin) ----------
 const discountCrud = crud(Discount, { searchField: 'code' });

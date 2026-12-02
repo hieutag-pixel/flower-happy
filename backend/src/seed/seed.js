@@ -8,6 +8,7 @@ const User = require('../models/User');
 const Address = require('../models/Address');
 const Category = require('../models/Category');
 const FlowerType = require('../models/FlowerType');
+const Color = require('../models/Color');
 const Product = require('../models/Product');
 const Cart = require('../models/Cart');
 const Order = require('../models/Order');
@@ -25,7 +26,7 @@ const IMG = (f) => `/images/products/${f}`;
     await mongoose.connect(process.env.MONGODB_URI);
     console.log('Đã kết nối', mongoose.connection.name, '- bắt đầu xoá dữ liệu cũ...');
     await Promise.all(
-      [User, Address, Category, FlowerType, Product, Cart, Order, CustomOrder, Discount, Post, Review].map((M) => M.deleteMany({}))
+      [User, Address, Category, Color, FlowerType, Product, Cart, Order, CustomOrder, Discount, Post, Review].map((M) => M.deleteMany({}))
     );
 
     // 1. Người dùng
@@ -37,6 +38,9 @@ const IMG = (f) => `/images/products/${f}`;
     // 2. Loại sản phẩm (thẻ) & loại hoa
     const cats = await Category.insertMany(data.categories.map((c) => ({ ...c, slug: slugify(c.name) })));
     const catBySlug = Object.fromEntries(cats.map((c) => [c.slug, c._id]));
+    // Màu sắc: lấy từ data.colors, loại hoa nào có màu chưa khai báo thì tạo thêm
+    await Color.insertMany(data.colors);
+    for (const f of data.flowerTypes) await Color.ensure(f.color);
     const flowers = await FlowerType.insertMany(data.flowerTypes);
     const flowerByName = Object.fromEntries(flowers.map((f) => [f.name, f._id]));
 
@@ -219,7 +223,7 @@ const IMG = (f) => `/images/products/${f}`;
     await Review.insertMany(reviews);
 
     console.log('✅ Seed xong:');
-    console.log(`   ${cats.length} loại sản phẩm, ${flowers.length} loại hoa, ${products.length} sản phẩm`);
+    console.log(`   ${cats.length} loại sản phẩm, ${await Color.countDocuments()} màu, ${flowers.length} loại hoa, ${products.length} sản phẩm`);
     console.log(`   ${discounts.length} mã giảm giá, ${data.posts.length} bài viết, ${orders.length} đơn hàng, ${customOrders.length} đơn theo yêu cầu, ${reviews.length} đánh giá`);
     console.log('   Tài khoản admin :', data.users.admin.email, '/', data.users.admin.password);
     console.log('   Tài khoản khách :', data.users.clients[0].email, '/', data.users.clients[0].password);

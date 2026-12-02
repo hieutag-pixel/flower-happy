@@ -109,7 +109,8 @@ DATN1/
 | Địa chỉ | `addresses` | 1 người dùng – nhiều địa chỉ, có địa chỉ mặc định |
 | Sản phẩm + Ảnh sản phẩm + Thành phần sản phẩm | `products` | Ảnh và thành phần **nhúng** trong sản phẩm (cách làm chuẩn của MongoDB) |
 | Loại sản phẩm + Sản phẩm–Loại | `categories` + mảng `product.categories` | Quan hệ n-n không cần bảng trung gian |
-| Loại hoa | `flowertypes` | Có `pricePerStem` (giá mỗi cành) |
+| Loại hoa | `flowertypes` | Có `pricePerStem` (giá mỗi cành), `image` (ảnh ở trang Đặt hoa theo yêu cầu), `color` là tên một màu trong `colors` |
+| *(chưa có trong ERD)* | `colors` | Màu sắc: tên + mã màu `hex`. Lưu loại hoa với màu chưa có thì server tự thêm màu đó |
 | Giỏ hàng | `carts` | Mỗi người 1 giỏ, nhiều dòng sản phẩm; mỗi dòng có `stemChanges`, `adjustAmount` |
 | Đơn hàng + Chi tiết đơn hàng | `orders` | Chi tiết **nhúng** trong đơn, lưu tên + giá + số cành + giá mỗi cành tại thời điểm mua |
 | *(chưa có trong ERD)* | `customorders` | Đơn theo yêu cầu: kiểu dáng + danh sách loại hoa và số cành (nhúng), mã `YC-...` |
@@ -137,7 +138,7 @@ DATN1/
 
 Thay cho luồng "Yêu cầu của khách hàng + báo giá" cũ (đã bỏ).
 
-1. Khách vào menu **Đặt hoa theo yêu cầu** (`/custom.html`): chọn 1 kiểu dáng (thẻ loại *Kiểu dáng*: bó, giỏ, bình, hộp, hoa khô; mỗi kiểu có ảnh minh hoạ hiện sẵn, admin đổi ảnh ở mục Loại sản phẩm), chọn loại hoa và số cành (tối đa 8 loại, 150 cành), tông màu, mô tả thêm, thông tin giao hàng. Ngày giao sớm nhất là ngày mai.
+1. Khách vào menu **Đặt hoa theo yêu cầu** (`/custom.html`): chọn 1 kiểu dáng (thẻ loại *Kiểu dáng*: bó, giỏ, bình, hộp, hoa khô; mỗi kiểu có ảnh minh hoạ hiện sẵn, admin đổi ảnh ở mục Loại sản phẩm), chọn loại hoa và số cành (tối đa 8 loại, 150 cành), tông màu (chỉ hiện màu của các loại hoa đã chọn, lấy từ bảng `colors`; chọn từ 2 màu trở lên thì có thêm *Phối nhiều màu*; server kiểm tra lại tông màu khi đặt), mô tả thêm, thông tin giao hàng. Ngày giao sớm nhất là ngày mai.
 2. Giá hiện ngay: **Tổng = Phí kiểu dáng + Σ (số cành × giá mỗi cành) + Phí ship** (miễn ship từ 500.000đ). Server tính lại từ database khi đặt, không tin giá client gửi, không có phụ thu sau.
 3. Đơn lưu ở collection riêng `customorders`, mã `YC-<ngày><tháng><năm>-<STT>`. Luồng: Chờ xác nhận → Đã xác nhận → Đang cắm hoa → Đang giao → Hoàn thành; huỷ được ở các bước chưa hoàn thành (khách tự huỷ khi còn Chờ xác nhận).
 4. Admin xử lý ở mục **Đơn theo yêu cầu**, có ô *Lời nhắn cho khách* (ví dụ báo đổi loại hoa vì hết hàng). Doanh thu ở trang thống kê cộng cả hai loại đơn.

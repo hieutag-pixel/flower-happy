@@ -2,17 +2,24 @@
 // Giá ở đây chỉ để xem trước; server tính lại từ database khi gửi đơn (POST /api/custom-orders).
 let opts = null; // { styles, flowers, shipping, limits, minDeliveryDate }
 const pick = { style: '', stems: {}, tone: '' }; // stems: { flowerTypeId: số cành }
-// Tông màu: mỗi tông là một chấm tròn, màu lấy theo màu cánh hoa thật (hồng đỏ, cẩm tú cầu, hướng dương...).
-// Các màu chọn cách xa nhau để khách nhìn là phân biệt được ngay.
-const TONES = ['', 'Đỏ', 'Hồng', 'Trắng', 'Vàng', 'Tím', 'Pastel', 'Nhiều màu'];
-const TONE_COLORS = {
-  Đỏ: '#a3122a', // hồng đỏ
-  Hồng: '#e48aa3', // cẩm tú cầu, hồng phấn
-  Trắng: '#f7f5ee', // hồng trắng, hoa baby
-  Vàng: '#e6b80f', // hướng dương, đồng tiền
-  Tím: '#8e6fb8', // hồng tím, lavender
-  Pastel: 'conic-gradient(#f6c4cf 0 25%, #fbdcc0 0 50%, #dcd0f0 0 75%, #cfe6d6 0)',
-  'Nhiều màu': 'conic-gradient(#a3122a 0 20%, #ee8a3c 0 40%, #e6b80f 0 60%, #e48aa3 0 80%, #8e6fb8 0)' // có thêm cam của đồng tiền,
+// Tông màu lấy từ màu của chính các loại hoa khách đã chọn (bảng Màu sắc trong database).
+// Chọn hồng trắng thì chỉ có tông Trắng; chọn hoa nhiều màu thì có thêm "Phối nhiều màu".
+const colorHex = (name) => (opts.colors.find((c) => c.name === name) || {}).hex || '#c9b8a8';
+const isLight = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 225;
+};
+// Các màu đang có trong đơn, màu nhiều cành nhất đứng đầu
+function chosenColors() {
+  const stems = {};
+  chosen().forEach((f) => { if (f.color) stems[f.color] = (stems[f.color] || 0) + pick.stems[f._id]; });
+  return Object.keys(stems).sort((a, b) => stems[b] - stems[a]);
+}
+// Chưa chọn hoa: chưa có tông. Một màu: tông chính là màu đó. Nhiều màu: chọn màu chủ đạo, phối đều, hoặc để cửa hàng phối.
+const toneOptions = () => {
+  const cs = chosenColors();
+  if (cs.length <= 1) return cs;
+  return ['', ...cs, opts.mixedTone];
 };
 
 const chosen = () => opts.flowers.filter((f) => pick.stems[f._id] > 0);
@@ -36,6 +43,7 @@ function renderSummary() {
       ? `<div class="sum-flowers">${c.lines.map((l) => `<div class="summary-line"><span>${l.stems} × ${esc(l.name)}</span><span>${money(l.line)}</span></div>`).join('')}</div>`
       : '<p class="muted" style="font-size:14px;margin:6px 0">Chưa chọn loại hoa nào.</p>'}
     <div class="summary-line"><span>Tổng số cành</span><span>${c.stems}</span></div>
+    ${c.lines.length ? `<div class="summary-line"><span>Tông màu</span><span>${esc(pick.tone || 'Cửa hàng phối')}</span></div>` : ''}
     <div class="summary-line"><span>Phí kiểu dáng</span><span>${money(c.stylePrice)}</span></div>
     <div class="summary-line"><span>Tiền hoa</span><span>${money(c.flowerTotal)}</span></div>
     <div class="summary-line"><span>Phí giao hàng</span><span>${c.ship ? money(c.ship) : 'Miễn phí'}</span></div>
@@ -88,6 +96,7 @@ function renderFlowers() {
       inp.value = n;
       row.classList.toggle('on', n > 0);
       row.querySelector('.dec').disabled = n <= 0;
+      renderTones(); // đổi loại hoa thì danh sách tông màu đổi theo
       renderSummary();
     };
     row.querySelector('.dec').onclick = () => set((pick.stems[id] || 0) - 1);
@@ -98,12 +107,24 @@ function renderFlowers() {
 }
 
 function renderTones() {
-  $('#tones').innerHTML = TONES.map((t) => {
-    const label = t || 'Cửa hàng chọn';
-    const dot = t ? `<span class="tone-dot${t === 'Trắng' ? ' light' : ''}" style="background:${TONE_COLORS[t]}"></span>` : `<span class="tone-dot any">${ICONS.flower}</span>`;
+  const list = toneOptions();
+  const cs = chosenColors();
+  if (cs.length === 1) pick.tone = cs[0]; // chỉ một màu thì tông là màu đó
+  else if (!list.includes(pick.tone)) pick.tone = ''; // bỏ hoa thì tông màu của hoa đó cũng bỏ
+  $('#toneHint').textContent = cs.length
+    ? (cs.length > 1 ? 'Chọn màu chủ đạo cho bó hoa, phối đều các màu, hoặc để cửa hàng phối giúp.' : `Hoa bạn chọn đều màu ${cs[0]} nên bó hoa sẽ có tông ${cs[0]}.`)
+    : 'Chọn loại hoa ở bước 2, tông màu sẽ hiện theo màu của các loại hoa bạn chọn.';
+  $('#tones').innerHTML = list.map((t) => {
+    let dot;
+    if (!t) dot = `<span class="tone-dot any">${ICONS.flower}</span>`;
+    else if (t === opts.mixedTone) {
+      const step = 100 / cs.length;
+      dot = `<span class="tone-dot" style="background:conic-gradient(${cs.map((c, i) => `${colorHex(c)} 0 ${(i + 1) * step}%`).join(', ')})"></span>`;
+    } else dot = `<span class="tone-dot${isLight(colorHex(t)) ? ' light' : ''}" style="background:${colorHex(t)}"></span>`;
+    const label = t || 'Cửa hàng phối';
     return `<button type="button" class="tone ${pick.tone === t ? 'on' : ''}" role="radio" aria-checked="${pick.tone === t}" data-t="${esc(t)}">${dot}<span>${esc(label)}</span></button>`;
   }).join('');
-  $('#tones').querySelectorAll('.tone').forEach((b) => (b.onclick = () => { pick.tone = b.dataset.t; renderTones(); $(`#tones [data-t="${b.dataset.t}"]`).focus(); }));
+  $('#tones').querySelectorAll('.tone').forEach((b) => (b.onclick = () => { pick.tone = b.dataset.t; renderTones(); renderSummary(); $(`#tones [data-t="${b.dataset.t}"]`).focus(); }));
 }
 
 // Khách chưa đăng nhập vẫn chọn thử để xem giá. Bấm gửi thì lưu lựa chọn tạm vào trình duyệt,
@@ -118,13 +139,13 @@ function restoreDraft(form) {
   sessionStorage.removeItem(DRAFT_KEY);
   if (!d) return;
   if (opts.styles.some((s) => s._id === d.style)) pick.style = d.style;
-  if (TONES.includes(d.tone)) pick.tone = d.tone;
   renderStyles();
-  renderTones();
   Object.entries(d.stems || {}).forEach(([id, n]) => {
     const inp = document.querySelector(`.flower-row[data-id="${id}"] input`);
     if (inp && n > 0) { inp.value = n; inp.onchange(); }
   });
+  pick.tone = typeof d.tone === 'string' ? d.tone : ''; // điền tông sau khi đã có hoa; tông không hợp lệ tự bỏ
+  renderTones();
   form.note.value = d.note || '';
   form.cardMessage.value = d.cardMessage || '';
   renderSummary();

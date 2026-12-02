@@ -8,6 +8,7 @@ const TABS = {
   products: ['Quản lý sản phẩm', renderProducts],
   categories: ['Loại sản phẩm (thẻ)', renderCategories],
   flowers: ['Loại hoa', renderFlowers],
+  colors: ['Màu sắc', renderColors],
   discounts: ['Mã giảm giá', renderDiscounts],
   users: ['Người dùng', renderUsers],
   posts: ['Bài viết', renderPosts],
@@ -417,7 +418,7 @@ function renderFlowers() {
     endpoint: '/flower-types',
     columns: [['Tên loại hoa', (r) => `${r.image ? `<img src="${esc(r.image)}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px">` : ''}<b>${esc(r.name)}</b>`], ['Màu sắc', (r) => esc(r.color || '')], ['Giá mỗi cành', (r) => money(r.pricePerStem)], ['Trạng thái', (r) => yes(r.status)]],
     fields: (r) => `${input('name', 'Tên loại hoa *', r.name, 'required')}
-      <div class="row">${input('color', 'Màu sắc', r.color)}${input('pricePerStem', 'Giá mỗi cành (đ)', r.pricePerStem ?? 0, 'type="number" min="0" step="1000"')}</div>
+      <div class="row">${input('color', 'Màu sắc (chọn trong bảng Màu sắc, gõ màu mới thì tự thêm)', r.color, 'list="colorList" autocomplete="off"')}<datalist id="colorList"></datalist>${input('pricePerStem', 'Giá mỗi cành (đ)', r.pricePerStem ?? 0, 'type="number" min="0" step="1000"')}</div>
       <div class="field"><label>Ảnh loại hoa (hiện ở trang Đặt hoa theo yêu cầu)</label>
         <div style="display:flex;gap:10px;align-items:center"><img id="flImgPreview" src="${esc(r.image || '')}" alt="" class="${r.image ? '' : 'hidden'}" style="width:56px;height:56px;object-fit:cover;border-radius:10px">
           <input name="image" id="flImg" value="${esc(r.image || '')}" placeholder="/images/flowers/hoa-hong-do.jpg"></div>
@@ -427,6 +428,7 @@ function renderFlowers() {
     afterForm: () => {
       const showImg = () => { const u = $('#flImg').value.trim(); $('#flImgPreview').src = u; $('#flImgPreview').classList.toggle('hidden', !u); };
       $('#flImg').oninput = showImg;
+      adminApi('/colors?limit=100').then((r) => { $('#colorList').innerHTML = r.data.map((c) => `<option value="${esc(c.name)}">`).join(''); }).catch(() => {});
       $('#flImgFile').onchange = async (e) => {
         const fd = new FormData();
         fd.append('image', e.target.files[0]);
@@ -434,6 +436,26 @@ function renderFlowers() {
         catch (err) { toast(err.message, 'err'); }
         e.target.value = '';
       };
+    },
+  })();
+}
+
+// Màu sắc: màu của loại hoa và chấm tông màu ở trang Đặt hoa theo yêu cầu
+function renderColors() {
+  const dot = (hex) => `<span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${esc(hex || '#c9b8a8')};box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);vertical-align:middle;margin-right:8px"></span>`;
+  return simpleCrud({
+    endpoint: '/colors',
+    columns: [['Tên màu', (r) => `${dot(r.hex)}<b>${esc(r.name)}</b>`], ['Mã màu', (r) => esc(r.hex || '')], ['Trạng thái', (r) => yes(r.status)]],
+    fields: (r) => `${input('name', 'Tên màu *', r.name, 'required')}
+      <div class="field"><label>Màu chấm tròn khách thấy</label>
+        <div style="display:flex;gap:10px;align-items:center"><input type="color" id="hexPick" value="${esc(r.hex || '#c9b8a8')}" style="width:56px;height:40px;padding:2px">
+          <input name="hex" id="hexText" value="${esc(r.hex || '#c9b8a8')}" pattern="#[0-9a-fA-F]{6}" required></div></div>
+      ${checkbox('status', 'Đang sử dụng', r.status !== false)}
+      <p class="hint">Tên màu phải trùng với ô Màu sắc của loại hoa. Đổi tên màu thì sửa lại màu ở các loại hoa đang dùng.</p>`,
+    toBody: (f) => ({ name: f.get('name'), hex: (f.get('hex') || '').trim().toLowerCase(), status: !!f.get('status') }),
+    afterForm: () => {
+      $('#hexPick').oninput = (e) => { $('#hexText').value = e.target.value; };
+      $('#hexText').oninput = (e) => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) $('#hexPick').value = e.target.value; };
     },
   })();
 }
