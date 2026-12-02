@@ -10,7 +10,7 @@ async function renderCompare() {
   $('#compare').innerHTML = `<table class="table compare-table">
     ${row('', (p) => `<img src="${p.thumbnail}" alt="" style="width:160px;height:190px"><br><a href="/product.html?slug=${p.slug}"><b>${esc(p.name)}</b></a>`)}
     ${row('Giá bán', (p) => `<span class="price">${money(p.price)}</span>`)}
-    ${row('Giá gốc', (p) => money(p.originalPrice))}
+    ${row('Giá gốc', (p) => (p.originalPrice > p.price ? `<del class="muted">${money(p.originalPrice)}</del>` : '—'))}
     ${row('Dịp / kiểu', (p) => p.categories.map((c) => `<span class="tag">${esc(c.name)}</span>`).join(''))}
     ${row('Thành phần', (p) => p.components.map((c) => `${c.stems} ${esc(c.flowerType?.name || '')}`).join('<br>'))}
     ${row('Tăng giảm số cành', (p) => (p.components.some((c) => c.adjustable) ? 'Có' : 'Không'))}

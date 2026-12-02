@@ -310,3 +310,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 
 /* Khung thông tin chuyển khoản (trang thanh toán và đơn hàng) */
 .bank-box { background: var(--cream); border-radius: 10px; padding: 12px 14px; margin-top: 10px; font-size: 14px; line-height: 1.7; }
+
+/* Nút "So sánh" trên thẻ sản phẩm: đủ lớn để bấm bằng ngón tay */
+.card .compare-btn { min-height: 32px; padding: 6px 12px; }
+@media (max-width: 800px) { .card .compare-btn { min-height: 40px; padding: 8px 14px; font-size: 13px; } }
