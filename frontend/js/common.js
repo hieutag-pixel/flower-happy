@@ -96,6 +96,9 @@ const ICONS = {
   logout: svgIcon('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'),
   check: svgIcon('<path d="M20 6 9 17l-5-5"/>'),
   plus: svgIcon('<path d="M5 12h14"/><path d="M12 5v14"/>'),
+  // bàn tay chỉ sang phải (icon "pointer" của Lucide xoay 90 độ)
+  pointRight: svgIcon('<g transform="rotate(90 12 12)"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></g>'),
+  lock: svgIcon('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
   alert: svgIcon('<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>'),
 };
 // Gắn icon vào các phần tử HTML tĩnh có thuộc tính data-icon="tên"
@@ -209,8 +212,16 @@ async function updateCartCount() {
 }
 
 // Thêm vào giỏ. options: { stemChanges: [{ flowerType, stems }] }. Trả về true nếu thành công
+// ===== Khách chưa đăng nhập: được xem sản phẩm, tham khảo giá; muốn đặt hàng thì phải đăng nhập =====
+const isGuest = () => !Auth.token;
+// Khung nhắc đăng nhập. text: nội dung nhắc
+function guestNoticeHtml(text = 'Bạn đang xem với tư cách khách. Đăng nhập để thêm vào giỏ và đặt hàng.') {
+  return `<div class="guest-notice">${ICONS.lock}<span>${text}</span>
+    <a class="btn btn-sm" href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">Đăng nhập</a></div>`;
+}
+
 async function addToCart(productId, quantity = 1, options = {}) {
-  if (!Auth.token) { toast('Vui lòng đăng nhập để thêm vào giỏ. Đang chuyển tới trang đăng nhập...', 'err'); setTimeout(() => Auth.goLogin(), 1500); return false; }
+  if (isGuest()) { toast('Vui lòng đăng nhập để đặt hàng. Đang chuyển tới trang đăng nhập...', 'err'); setTimeout(() => Auth.goLogin(), 1500); return false; }
   try {
     await api('/cart/items', { method: 'POST', body: { productId, quantity, stemChanges: options.stemChanges || [] } });
     toast('Đã thêm vào giỏ hàng');
@@ -278,7 +289,9 @@ function productCard(p) {
       <a href="/product.html?slug=${p.slug}"><h3>${esc(p.name)}</h3></a>
       <div class="price">${money(price)}${onSale ? `<del>${money(p.originalPrice)}</del>` : ''}</div>
       <div class="actions">
-        ${p.stock > 0 ? `<button class="btn" onclick="addToCart('${p._id}')">Thêm vào giỏ</button>` : '<button class="btn" disabled>Hết hàng</button>'}
+        ${p.stock < 1 ? '<button class="btn" disabled>Hết hàng</button>'
+          : isGuest() ? `<button class="btn btn-outline" onclick="Auth.goLogin()" title="Đăng nhập để thêm vào giỏ">${ICONS.lock}<span>Đăng nhập để mua</span></button>`
+          : `<button class="btn" onclick="addToCart('${p._id}')">Thêm vào giỏ</button>`}
       </div>
     </div>
   </div>`;

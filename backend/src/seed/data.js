@@ -25,11 +25,12 @@ module.exports = {
     { name: 'Chúc mừng', type: 'occasion' },
     { name: 'Kỷ niệm', type: 'occasion' },
     { name: 'Khai trương', type: 'occasion' },
-    { name: 'Bó hoa', type: 'style', basePrice: 50000, description: 'Giấy gói Hàn Quốc, nơ lụa' },
-    { name: 'Giỏ hoa', type: 'style', basePrice: 120000, description: 'Giỏ mây đan tay, xốp cắm giữ nước' },
-    { name: 'Bình hoa', type: 'style', basePrice: 150000, description: 'Bình gốm hoặc thuỷ tinh, khách giữ lại bình' },
-    { name: 'Hộp hoa', type: 'style', basePrice: 180000, description: 'Hộp giấy cứng hoặc mica, rêu giữ ẩm' },
-    { name: 'Hoa khô', type: 'style', basePrice: 60000, description: 'Bó nhỏ gói giấy kraft, để được lâu' },
+    // image: ảnh minh hoạ kiểu dáng, lấy từ ảnh sản phẩm cùng kiểu
+    { name: 'Bó hoa', type: 'style', basePrice: 50000, description: 'Giấy gói Hàn Quốc, nơ lụa', image: '/images/products/may-hong-nhe-nhang-1.jpg' },
+    { name: 'Giỏ hoa', type: 'style', basePrice: 120000, description: 'Giỏ mây đan tay, xốp cắm giữ nước', image: '/images/products/gio-cuc-tana-mini-1.jpg' },
+    { name: 'Bình hoa', type: 'style', basePrice: 150000, description: 'Bình gốm hoặc thuỷ tinh, khách giữ lại bình', image: '/images/products/cosmic-glow-1.jpg' },
+    { name: 'Hộp hoa', type: 'style', basePrice: 180000, description: 'Hộp giấy cứng hoặc mica, rêu giữ ẩm', image: '/images/products/lux-mica-flower-1.jpg' },
+    { name: 'Hoa khô', type: 'style', basePrice: 60000, description: 'Bó nhỏ gói giấy kraft, để được lâu', image: '/images/products/bo-hoa-lavender-kho-1.png' },
   ],
 
   // pricePerStem: giá mỗi cành (VND) - dùng khi khách tăng/giảm số cành

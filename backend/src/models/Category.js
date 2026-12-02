@@ -11,6 +11,7 @@ const categorySchema = new mongoose.Schema(
     // Phí kiểu dáng (giấy gói, giỏ, bình, hộp...) - chỉ dùng cho thẻ Kiểu dáng ở trang "Đặt hoa theo yêu cầu"
     basePrice: { type: Number, default: 0, min: [0, 'Phí kiểu dáng không được âm'] },
     description: { type: String, default: '' }, // mô tả ngắn kiểu dáng hiện cho khách khi đặt theo yêu cầu
+    image: { type: String, default: '' }, // ảnh minh hoạ kiểu dáng (hiện sẵn ở trang Đặt hoa theo yêu cầu)
     status: { type: Boolean, default: true },
   },
   { timestamps: true }

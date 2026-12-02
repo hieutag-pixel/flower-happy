@@ -121,7 +121,9 @@ DATN1/
 
 ## 4. Chức năng đã làm (theo Use Case)
 
-**Khách hàng:** đăng ký, đăng nhập/đăng xuất, quản lý tài khoản (sửa thông tin, đổi mật khẩu, sổ địa chỉ), tìm kiếm – lọc theo dịp/kiểu/giá – sắp xếp – phân trang sản phẩm, xem chi tiết (thành phần hoa, ảnh), **tăng/giảm số cành từng loại hoa** (giá cập nhật ngay), **đặt hoa theo yêu cầu** (tự chọn kiểu dáng, loại hoa, số cành, giá hiện ngay), giỏ hàng (đổi số lượng, xoá), áp mã giảm giá, đặt hàng (ngày giao, khung giờ, lời nhắn thiệp), lịch sử đơn (tách Đơn mua sẵn / Đơn theo yêu cầu) + huỷ đơn khi đang chờ xác nhận, đánh giá sản phẩm (chỉ khi đã nhận hàng), xem bài viết, so sánh tối đa 4 sản phẩm.
+**Khách chưa đăng nhập:** xem, tìm kiếm, lọc, so sánh sản phẩm, chỉnh thử số cành và chọn thử ở trang Đặt hoa theo yêu cầu để xem giá. Muốn thêm vào giỏ, đặt hàng, gửi đơn theo yêu cầu hay viết đánh giá thì phải đăng nhập (các nút đổi thành "Đăng nhập để..."). Lựa chọn ở trang Đặt hoa theo yêu cầu được giữ lại sau khi đăng nhập.
+
+**Khách hàng:** đăng ký, đăng nhập/đăng xuất, quản lý tài khoản (sửa thông tin, đổi mật khẩu, sổ địa chỉ), tìm kiếm – lọc theo dịp/kiểu/giá – sắp xếp – phân trang sản phẩm, xem chi tiết (thành phần hoa, ảnh), **tăng/giảm số cành từng loại hoa** (giá cập nhật ngay), **đặt hoa theo yêu cầu** (tự chọn kiểu dáng, loại hoa, số cành, giá hiện ngay), giỏ hàng (đổi số lượng, xoá), áp mã giảm giá, đặt hàng (ngày giao, khung giờ, lời nhắn thiệp), lịch sử đơn (tách Đơn mua sẵn / Đơn theo yêu cầu) + huỷ đơn khi đang chờ xác nhận, tab **Đánh giá** trong Đơn hàng của tôi (chỉ hiện đơn đã hoàn thành, đánh giá và sửa đánh giá ngay tại đó), mã giảm giá ở trang thanh toán hiện thành dải cuộn ngang, xem bài viết, so sánh tối đa 4 sản phẩm.
 
 **Admin:** thống kê doanh thu theo ngày/tháng/năm, đếm đơn theo trạng thái, top bán chạy, sắp hết hàng; quản lý **2 loại đơn** ở 2 mục riêng: *Đơn hàng chính* và *Đơn theo yêu cầu* (mỗi mục hiện số đơn chờ xác nhận; lọc theo trạng thái / thanh toán, sắp xếp **đặt trước xử lý trước** (mặc định) hoặc mới nhất trước, đơn "Chờ xác nhận" được tô nổi bật, cập nhật trạng thái theo luồng Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành (đơn theo yêu cầu có thêm bước Đang cắm hoa), huỷ đơn chính tự hoàn kho); loại sản phẩm có **phí kiểu dáng** cho thẻ Kiểu dáng; quản lý sản phẩm (thêm/sửa/xoá mềm/ẩn hiện, upload ảnh, thành phần hoa với số cành Min/Max và "Cho tăng giảm"); loại sản phẩm; loại hoa (có giá mỗi cành); mã giảm giá (thêm, sửa); người dùng (xem, khoá, tìm kiếm, phân trang); bài viết.
 
@@ -135,7 +137,7 @@ DATN1/
 
 Thay cho luồng "Yêu cầu của khách hàng + báo giá" cũ (đã bỏ).
 
-1. Khách vào menu **Đặt hoa theo yêu cầu** (`/custom.html`): chọn 1 kiểu dáng (thẻ loại *Kiểu dáng*: bó, giỏ, bình, hộp, hoa khô), chọn loại hoa và số cành (tối đa 8 loại, 150 cành), tông màu, mô tả thêm, thông tin giao hàng. Ngày giao sớm nhất là ngày mai.
+1. Khách vào menu **Đặt hoa theo yêu cầu** (`/custom.html`): chọn 1 kiểu dáng (thẻ loại *Kiểu dáng*: bó, giỏ, bình, hộp, hoa khô; mỗi kiểu có ảnh minh hoạ hiện sẵn, admin đổi ảnh ở mục Loại sản phẩm), chọn loại hoa và số cành (tối đa 8 loại, 150 cành), tông màu, mô tả thêm, thông tin giao hàng. Ngày giao sớm nhất là ngày mai.
 2. Giá hiện ngay: **Tổng = Phí kiểu dáng + Σ (số cành × giá mỗi cành) + Phí ship** (miễn ship từ 500.000đ). Server tính lại từ database khi đặt, không tin giá client gửi, không có phụ thu sau.
 3. Đơn lưu ở collection riêng `customorders`, mã `YC-<ngày><tháng><năm>-<STT>`. Luồng: Chờ xác nhận → Đã xác nhận → Đang cắm hoa → Đang giao → Hoàn thành; huỷ được ở các bước chưa hoàn thành (khách tự huỷ khi còn Chờ xác nhận).
 4. Admin xử lý ở mục **Đơn theo yêu cầu**, có ô *Lời nhắn cho khách* (ví dụ báo đổi loại hoa vì hết hàng). Doanh thu ở trang thống kê cộng cả hai loại đơn.

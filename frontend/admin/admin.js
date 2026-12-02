@@ -380,19 +380,35 @@ function simpleCrud({ endpoint, columns, fields, toBody, afterForm, canDelete = 
 function renderCategories() {
   return simpleCrud({
     endpoint: '/categories',
-    columns: [['Tên thẻ', (r) => `<b>${esc(r.name)}</b>`], ['Slug', (r) => r.slug], ['Loại thẻ', (r) => (r.type === 'occasion' ? 'Dịp tặng' : 'Kiểu dáng')],
+    columns: [['Tên thẻ', (r) => `${r.type === 'style' && r.image ? `<img src="${esc(r.image)}" alt="" style="width:40px;height:30px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px">` : ''}<b>${esc(r.name)}</b>`], ['Slug', (r) => r.slug], ['Loại thẻ', (r) => (r.type === 'occasion' ? 'Dịp tặng' : 'Kiểu dáng')],
       ['Phí kiểu dáng', (r) => (r.type === 'style' ? money(r.basePrice) : '—')], ['Trạng thái', (r) => yes(r.status)]],
     fields: (r) => `${input('name', 'Tên thẻ *', r.name, 'required')}
       <div class="field"><label>Loại thẻ</label><select name="type" id="catType"><option value="occasion">Dịp tặng</option><option value="style" ${r.type === 'style' ? 'selected' : ''}>Kiểu dáng</option></select></div>
       <div id="styleFields" class="${r.type === 'style' ? '' : 'hidden'}">
         ${input('basePrice', 'Phí kiểu dáng (đ) – giấy gói, giỏ, bình, hộp', r.basePrice ?? 0, 'type="number" min="0" step="1000"')}
-        ${input('description', 'Mô tả ngắn (hiện ở trang Đặt hoa theo yêu cầu)', r.description, 'maxlength="120"')}</div>
+        ${input('description', 'Mô tả ngắn (hiện ở trang Đặt hoa theo yêu cầu)', r.description, 'maxlength="120"')}
+        <div class="field"><label>Ảnh minh hoạ kiểu dáng (khách thấy sẵn khi chọn kiểu)</label>
+          <div style="display:flex;gap:10px;align-items:center"><img id="catImgPreview" src="${esc(r.image || '')}" alt="" class="${r.image ? '' : 'hidden'}" style="width:72px;height:54px;object-fit:cover;border-radius:8px">
+            <input name="image" id="catImg" value="${esc(r.image || '')}" placeholder="/images/products/may-hong-nhe-nhang-1.jpg"></div>
+          <input type="file" id="catImgFile" accept="image/*" style="margin-top:8px"></div></div>
       ${checkbox('status', 'Hiển thị', r.status !== false)}`,
     toBody: (f) => ({
       name: f.get('name'), type: f.get('type'), status: !!f.get('status'),
       basePrice: f.get('type') === 'style' ? Number(f.get('basePrice') || 0) : 0, description: f.get('description') || '',
+      image: f.get('type') === 'style' ? (f.get('image') || '').trim() : '',
     }),
-    afterForm: () => { $('#catType').onchange = (e) => $('#styleFields').classList.toggle('hidden', e.target.value !== 'style'); },
+    afterForm: () => {
+      $('#catType').onchange = (e) => $('#styleFields').classList.toggle('hidden', e.target.value !== 'style');
+      const showImg = () => { const u = $('#catImg').value.trim(); $('#catImgPreview').src = u; $('#catImgPreview').classList.toggle('hidden', !u); };
+      $('#catImg').oninput = showImg;
+      $('#catImgFile').onchange = async (e) => {
+        const fd = new FormData();
+        fd.append('image', e.target.files[0]);
+        try { const r = await adminApi('/upload', { method: 'POST', body: fd }); $('#catImg').value = r.url; showImg(); toast('Đã tải ảnh lên'); }
+        catch (err) { toast(err.message, 'err'); }
+        e.target.value = '';
+      };
+    },
   })();
 }
 

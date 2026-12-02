@@ -38,6 +38,7 @@ function renderStyles() {
   $('#styles').innerHTML = opts.styles.map((s) => `
     <label class="style-card ${pick.style === s._id ? 'on' : ''}">
       <input type="radio" name="style" value="${s._id}" ${pick.style === s._id ? 'checked' : ''}>
+      ${s.image ? `<img class="style-img" src="${esc(s.image)}" alt="Minh hoạ kiểu ${esc(s.name)}" loading="lazy">` : `<span class="style-img empty">${ICONS.flower}</span>`}
       <b>${esc(s.name)}</b>
       <span class="muted">${esc(s.description || '')}</span>
       <span class="price">${s.basePrice ? `+${money(s.basePrice)}` : 'Không tính phí'}</span>
@@ -87,6 +88,31 @@ function renderTones() {
   $('#tones').querySelectorAll('.chip').forEach((b) => (b.onclick = () => { pick.tone = b.dataset.t; renderTones(); }));
 }
 
+// Khách chưa đăng nhập vẫn chọn thử để xem giá. Bấm gửi thì lưu lựa chọn tạm vào trình duyệt,
+// chuyển sang đăng nhập, quay lại trang này thì điền lại lựa chọn cũ.
+const DRAFT_KEY = 'fh_custom_draft';
+function saveDraft(form) {
+  sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...pick, note: form.note.value, cardMessage: form.cardMessage.value }));
+}
+function restoreDraft(form) {
+  let d;
+  try { d = JSON.parse(sessionStorage.getItem(DRAFT_KEY)); } catch { d = null; }
+  sessionStorage.removeItem(DRAFT_KEY);
+  if (!d) return;
+  if (opts.styles.some((s) => s._id === d.style)) pick.style = d.style;
+  if (TONES.includes(d.tone)) pick.tone = d.tone;
+  renderStyles();
+  renderTones();
+  Object.entries(d.stems || {}).forEach(([id, n]) => {
+    const inp = document.querySelector(`.flower-row[data-id="${id}"] input`);
+    if (inp && n > 0) { inp.value = n; inp.onchange(); }
+  });
+  form.note.value = d.note || '';
+  form.cardMessage.value = d.cardMessage || '';
+  renderSummary();
+  toast('Đã điền lại lựa chọn trước khi đăng nhập');
+}
+
 // Điền sẵn người nhận + địa chỉ mặc định khi đã đăng nhập
 async function prefill(form) {
   if (!Auth.token) return;
@@ -111,13 +137,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   form.deliveryDate.min = opts.minDeliveryDate;
   form.deliveryDate.value = opts.minDeliveryDate;
   prefill(form);
+  if (isGuest()) {
+    form.insertAdjacentHTML('beforebegin', guestNoticeHtml('Bạn đang xem với tư cách khách: chọn thử kiểu dáng, loại hoa để xem giá. Muốn gửi đơn thì cần đăng nhập.'));
+    $('#submitBtn').innerHTML = `${ICONS.lock}<span>Đăng nhập để gửi đơn</span>`;
+    $('.guest-notice a').onclick = () => saveDraft(form); // giữ lựa chọn khi bấm Đăng nhập ở khung nhắc
+  } else restoreDraft(form);
 
   $('#bankBox').innerHTML = bankInfoHtml('Mã đơn YC-... (hiện ở trang Đơn hàng của tôi sau khi đặt)');
   form.querySelectorAll('[name=paymentMethod]').forEach((r) => (r.onchange = () => $('#bankBox').classList.toggle('hidden', form.paymentMethod.value !== 'BANKING')));
 
   form.onsubmit = async (e) => {
     e.preventDefault();
-    if (!Auth.token) { toast('Vui lòng đăng nhập để gửi đơn. Đang chuyển tới trang đăng nhập...', 'err'); setTimeout(() => Auth.goLogin(), 1500); return; }
+    if (isGuest()) { saveDraft(form); Auth.goLogin(); return; }
     const c = calc();
     if (!c.style) { toast('Vui lòng chọn kiểu dáng', 'err'); $('#styles').scrollIntoView({ block: 'center' }); return; }
     if (!c.lines.length) { toast('Vui lòng chọn ít nhất một loại hoa', 'err'); $('#flowers').scrollIntoView({ block: 'center' }); return; }

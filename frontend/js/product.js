@@ -50,6 +50,28 @@ function componentRow(c) {
   return `<tr><td>${esc(f.name)}</td><td>${f.pricePerStem ? money(f.pricePerStem) : '—'}</td><td>${stemCell}</td></tr>`;
 }
 
+// Nút số lượng, Thêm vào giỏ, Mua ngay (chỉ khi đã đăng nhập)
+function setupOrderButtons() {
+  const qty = $('#qty');
+  // Số lượng phải là số nguyên từ 1 đến số còn trong kho. Gõ sai (0, số âm, số lẻ, để trống) thì báo lỗi và đưa về giá trị hợp lệ
+  const validQty = () => {
+    const n = Number(qty.value);
+    if (qty.value.trim() === '' || !Number.isInteger(n) || n < 1) {
+      toast('Số lượng phải là số nguyên từ 1 trở lên', 'err');
+      qty.value = Math.min(Math.max(Math.floor(n) || 1, 1), product.stock);
+      return null;
+    }
+    if (n > product.stock) { toast(`Chỉ còn ${product.stock} sản phẩm trong kho`, 'err'); qty.value = product.stock; return null; }
+    return n;
+  };
+  qty.onchange = validQty;
+  $('#minus').onclick = () => (qty.value = Math.max(1, (Math.floor(Number(qty.value)) || 1) - 1));
+  $('#plus').onclick = () => (qty.value = Math.min(product.stock, (Math.floor(Number(qty.value)) || 0) + 1));
+  const options = () => ({ stemChanges: stemChangesPayload() });
+  $('#addBtn').onclick = () => { const n = validQty(); if (n) addToCart(product._id, n, options()); };
+  $('#buyBtn').onclick = async () => { const n = validQty(); if (n && (await addToCart(product._id, n, options()))) location.href = '/checkout.html'; }; // Mua ngay: đi thẳng tới trang thanh toán
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   const slug = qs('slug');
   try {
@@ -59,6 +81,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     product.components.forEach((c) => (stems[c.flowerType._id] = c.stems));
     document.title = `${product.name} | Flowers Happy`;
     const canAdjust = product.components.some((c) => c.adjustable);
+    const guest = isGuest(); // khách chưa đăng nhập: xem và tham khảo giá, không đặt được
     $('#detail').innerHTML = `
       <div class="gallery">
         <img class="main" id="mainImg" src="${product.thumbnail}" alt="${esc(product.name)}">
@@ -76,14 +99,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         <table class="components"><tr><th>Loại hoa</th><th>Giá mỗi cành</th><th>Số cành</th></tr>
           ${product.components.map(componentRow).join('')}
         </table>
-        <p class="custom-hint">${ICONS.sliders}<span>Muốn tự chọn kiểu dáng và loại hoa? <a href="/custom.html">Đặt hoa theo yêu cầu</a></span></p>
+        <a class="custom-hint" href="/custom.html"><span class="hand">${ICONS.pointRight}</span><span>Muốn tự chọn kiểu dáng và loại hoa? <b>Đặt hoa theo yêu cầu</b></span></a>
         <p class="muted">Còn lại: <b>${product.stock}</b> sản phẩm</p>
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          <div class="qty"><button type="button" id="minus">−</button><input id="qty" value="1" type="number" min="1" max="${product.stock}"><button type="button" id="plus">+</button></div>
+          ${guest
+            ? `<button class="btn" id="loginBtn" ${product.stock < 1 ? 'disabled' : ''}>${product.stock < 1 ? 'Hết hàng' : `${ICONS.lock}<span>Đăng nhập để đặt hàng</span>`}</button>`
+            : `<div class="qty"><button type="button" id="minus">−</button><input id="qty" value="1" type="number" min="1" max="${product.stock}"><button type="button" id="plus">+</button></div>
           <button class="btn" id="addBtn" ${product.stock < 1 ? 'disabled' : ''}>${product.stock < 1 ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
-          <button class="btn btn-outline" id="buyBtn" ${product.stock < 1 ? 'disabled' : ''}>Mua ngay</button>
+          <button class="btn btn-outline" id="buyBtn" ${product.stock < 1 ? 'disabled' : ''}>Mua ngay</button>`}
           <button class="btn btn-outline btn-sm" data-compare="${product._id}" onclick="Compare.toggle('${product._id}', this)">${compareLabel(Compare.ids.includes(product._id))}</button>
         </div>
+        ${guest ? '<p class="hint guest-hint">Bạn đang xem với tư cách khách: vẫn xem giá, chỉnh số cành và so sánh được. Đăng nhập để thêm vào giỏ và đặt hàng.</p>' : ''}
       </div>`;
 
     // Nút − / + số cành
@@ -100,31 +126,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.querySelectorAll('.thumbs img').forEach((x) => x.classList.remove('active'));
       img.classList.add('active');
     }));
-    const qty = $('#qty');
-    // Số lượng phải là số nguyên từ 1 đến số còn trong kho. Gõ sai (0, số âm, số lẻ, để trống) thì báo lỗi và đưa về giá trị hợp lệ
-    const validQty = () => {
-      const n = Number(qty.value);
-      if (qty.value.trim() === '' || !Number.isInteger(n) || n < 1) {
-        toast('Số lượng phải là số nguyên từ 1 trở lên', 'err');
-        qty.value = Math.min(Math.max(Math.floor(n) || 1, 1), product.stock);
-        return null;
-      }
-      if (n > product.stock) { toast(`Chỉ còn ${product.stock} sản phẩm trong kho`, 'err'); qty.value = product.stock; return null; }
-      return n;
-    };
-    qty.onchange = validQty;
-    $('#minus').onclick = () => (qty.value = Math.max(1, (Math.floor(Number(qty.value)) || 1) - 1));
-    $('#plus').onclick = () => (qty.value = Math.min(product.stock, (Math.floor(Number(qty.value)) || 0) + 1));
-    const options = () => ({ stemChanges: stemChangesPayload() });
-    $('#addBtn').onclick = () => { const n = validQty(); if (n) addToCart(product._id, n, options()); };
-    $('#buyBtn').onclick = async () => { const n = validQty(); if (n && (await addToCart(product._id, n, options()))) location.href = '/checkout.html'; }; // Mua ngay: đi thẳng tới trang thanh toán
-
     $('#related').innerHTML = res.related.map(productCard).join('');
     loadReviews();
+    if (guest) { if ($('#loginBtn')) $('#loginBtn').onclick = () => Auth.goLogin(); }
+    else setupOrderButtons();
   } catch (e) {
     $('#detail').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
   }
 
+  // Khách chưa đăng nhập: thay form đánh giá bằng nút đăng nhập
+  if (isGuest()) {
+    $('#reviewForm').outerHTML = '<button class="btn btn-outline btn-block" onclick="Auth.goLogin()">Đăng nhập để viết đánh giá</button>';
+    return;
+  }
   $('#reviewForm').onsubmit = async (e) => {
     e.preventDefault();
     if (!Auth.token) return Auth.goLogin();

@@ -38,19 +38,24 @@ async function loadVouchers() {
   tip.innerHTML = tipHtml;
   tip.classList.toggle('hidden', !tipHtml);
 
+  // Dải mã cuộn ngang: mã đang dùng đứng đầu, rồi tới mã dùng được, cuối cùng là mã chưa đủ điều kiện
+  const rank = (v) => (v.code === appliedCode ? 0 : v.eligible ? 1 : 2);
+  const sorted = [...list].sort((a, b) => rank(a) - rank(b));
   $('#vouchers').innerHTML = list.length
-    ? `<div class="vouchers-title">Mã giảm giá của bạn</div>${list.map((v) => {
+    ? `<div class="vouchers-title">Mã giảm giá của bạn (${list.length})${list.length > 1 ? '<span>Vuốt ngang để xem thêm</span>' : ''}</div>
+      <div class="voucher-scroll" role="list">${sorted.map((v) => {
         const on = v.code === appliedCode;
-        return `<div class="voucher ${v.eligible ? '' : 'locked'} ${on ? 'on' : ''}">
+        return `<div class="voucher ${v.eligible ? '' : 'locked'} ${on ? 'on' : ''}" role="listitem" ${v.description ? `title="${esc(v.description)}"` : ''}>
           <div class="voucher-info">
-            <div><b>${esc(v.code)}</b>${v.personal ? '<span class="variant custom">Dành riêng cho bạn</span>' : ''}</div>
-            <div class="composition">${v.description ? `${esc(v.description)} · ` : ''}${voucherText(v)}</div>
-            <div class="composition">Còn ${v.remaining} lượt · HSD ${fmtDate(v.endDate)}${v.eligible ? '' : ` · <span class="need">Mua thêm ${money(v.missing)}</span>`}</div>
+            <div class="voucher-code"><b>${esc(v.code)}</b>${v.personal ? '<span class="variant custom">Riêng bạn</span>' : ''}</div>
+            <div class="voucher-desc">${voucherText(v)}</div>
+            <div class="composition">Còn ${v.remaining} lượt · HSD ${fmtDate(v.endDate)}</div>
+            ${v.eligible ? '' : `<div class="composition need">Mua thêm ${money(v.missing)}</div>`}
           </div>
           ${on ? '<button type="button" class="btn btn-outline btn-sm" data-code="">Bỏ mã</button>'
             : `<button type="button" class="btn btn-sm" data-code="${esc(v.code)}" ${v.eligible ? '' : 'disabled'}>Dùng</button>`}
         </div>`;
-      }).join('')}`
+      }).join('')}</div>`
     : '';
   document.querySelectorAll('#vouchers [data-code], #voucherTip [data-code]').forEach((b) => (b.onclick = () => useCode(b.dataset.code)));
 }

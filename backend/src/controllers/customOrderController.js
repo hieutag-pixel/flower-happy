@@ -68,7 +68,7 @@ const genCode = async () => {
 // GET /api/custom-orders/options - Dữ liệu cho trang đặt theo yêu cầu: kiểu dáng, loại hoa, phí giao, giới hạn
 exports.options = asyncHandler(async (req, res) => {
   const [styles, flowers] = await Promise.all([
-    Category.find({ type: 'style', status: true }).sort({ basePrice: 1, name: 1 }).select('name slug basePrice description'),
+    Category.find({ type: 'style', status: true }).sort({ basePrice: 1, name: 1 }).select('name slug basePrice description image'),
     FlowerType.find({ status: true, pricePerStem: { $gt: 0 } }).sort({ name: 1 }).select('name color image pricePerStem'),
   ]);
   res.json({

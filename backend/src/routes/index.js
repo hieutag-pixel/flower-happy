@@ -42,6 +42,7 @@ router.put('/products/:id', isAdmin, product.update);
 router.delete('/products/:id', isAdmin, product.remove);
 router.get('/products/:id/reviews', product.listReviews);
 router.post('/products/:id/reviews', protect, product.createReview);
+router.get('/reviews/my', protect, product.myReviews);
 
 // ---------- Loại sản phẩm (thẻ) ----------
 const categoryCrud = crud(Category, { slugFrom: 'name', defaultSort: { type: 1, name: 1 }, queryFilters: { type: 'type' } });

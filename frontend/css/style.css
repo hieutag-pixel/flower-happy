@@ -164,16 +164,36 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 #applyCode { flex: none; white-space: nowrap; }
 #discountCode { flex: 1; min-width: 0; }
 .vouchers { margin-bottom: 12px; }
-.vouchers-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 6px; }
-.voucher { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1.5px dashed var(--line); border-radius: 10px; padding: 9px 12px; margin-bottom: 8px; }
+.vouchers-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 6px; }
+.vouchers-title span { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+/* Dải mã giảm giá cuộn ngang, mỗi mã một thẻ nhỏ */
+.voucher-scroll { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; overscroll-behavior-x: contain; }
+.voucher-scroll::-webkit-scrollbar { height: 6px; }
+.voucher-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+.voucher { flex: 0 0 200px; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border: 1.5px dashed var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+.voucher-code { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.voucher-code .variant { margin: 0; }
+.voucher-desc { font-size: 13px; line-height: 1.4; margin: 2px 0; }
+.voucher .btn { align-self: flex-start; }
 .voucher.on { border-style: solid; border-color: var(--olive); background: #f6f8ec; }
 .voucher.locked .voucher-info { opacity: .7; }
 .voucher .need { color: var(--brown); font-weight: 600; }
-.voucher .btn { flex: none; }
 /* Liên kết sang trang "Đặt hoa theo yêu cầu" ở trang chi tiết sản phẩm */
-.custom-hint { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin: 0 0 16px; }
-.custom-hint .ico { width: 18px; height: 18px; color: var(--brown); }
-.custom-hint a { color: var(--brown); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--gold); }
+/* Lời mời "Đặt hoa theo yêu cầu" ở trang chi tiết sản phẩm: bàn tay chỉ sang, cả khung bấm được */
+.custom-hint { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; font-size: 14px; color: var(--muted); margin: 0 0 16px; padding: 8px 14px 8px 10px; border-radius: 999px; background: var(--cream); transition: background .15s; }
+.custom-hint .hand { display: inline-flex; color: var(--brown); }
+.custom-hint .hand .ico { width: 22px; height: 22px; }
+.custom-hint b { color: var(--brown); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--gold); }
+.custom-hint:hover { background: #f3e4d4; }
+.custom-hint:hover .hand { animation: hand-nudge .7s ease-in-out 2; }
+.custom-hint:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@keyframes hand-nudge { 50% { transform: translateX(4px); } }
+
+/* Khách chưa đăng nhập */
+.guest-notice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fbf0d9; color: #6b4c00; border-radius: 12px; padding: 10px 14px; margin: 0 0 18px; font-size: 14px; }
+.guest-notice > span { flex: 1; min-width: 200px; }
+.guest-notice .ico { width: 18px; height: 18px; flex: none; }
+.guest-hint { margin: 10px 0 0; }
 .link:focus-visible, .compare-clear:focus-visible, .stem-ctrl button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--cream); color: var(--brown); margin: 0 6px 6px 0; }
@@ -188,6 +208,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .table th { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 .table img { width: 64px; height: 72px; object-fit: cover; border-radius: 8px; }
 .two-col { display: grid; grid-template-columns: 1fr 380px; gap: 28px; align-items: start; padding-bottom: 56px; }
+.two-col > * { min-width: 0; } /* để dải mã giảm giá cuộn ngang không đẩy rộng cột */
 .summary-line { display: flex; justify-content: space-between; padding: 6px 0; }
 .summary-total { font-size: 20px; font-weight: 700; color: var(--brown); border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 12px; }
 .status { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--cream); white-space: nowrap; }
@@ -297,9 +318,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .custom-steps h3 { display: flex; align-items: center; gap: 10px; }
 .step-no { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brown); color: #fff; font: 600 13px var(--font-body); flex: none; }
 .style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
-.style-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; font-weight: 400; margin: 0; transition: border-color .15s, background .15s; }
+.style-card { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; font-weight: 400; margin: 0; transition: border-color .15s, background .15s; }
 .style-card:hover { border-color: var(--gold); }
 .style-card input { position: absolute; opacity: 0; pointer-events: none; }
+.style-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; margin-bottom: 6px; background: var(--cream); }
+.style-img.empty { display: grid; place-items: center; color: var(--muted); }
 .style-card b { font-size: 16px; }
 .style-card .muted { font-size: 13px; line-height: 1.45; }
 .style-card .price { font-size: 14px; margin-top: auto; }
@@ -333,3 +356,20 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .order-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; flex-wrap: wrap; gap: 8px; }
 .custom-lines td { padding: 8px 10px; font-size: 14px; }
 .shop-note { background: #fbf0d9; color: #6b4c00; border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-bottom: 10px; }
+
+/* Tab Đánh giá ở trang Đơn hàng của tôi */
+.review-item { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.review-item:first-of-type { border-top: 0; }
+.review-item > img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; flex: none; }
+.review-body { flex: 1; min-width: 0; }
+.review-done p { margin: 4px 0; }
+.review-inline { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; max-width: 520px; }
+.review-inline .btn { align-self: flex-start; }
+.star-pick { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; }
+.star-pick { position: relative; }
+.star-pick input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.star-pick label { font-size: 26px; line-height: 1; color: var(--line); cursor: pointer; margin: 0; padding: 2px; }
+.star-pick input:checked ~ label, .star-pick label:hover, .star-pick label:hover ~ label { color: var(--gold); }
+.star-pick input:focus-visible + label { outline: 2px solid var(--gold); outline-offset: 1px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .custom-hint:hover .hand { animation: none; } }
+@media (max-width: 480px) { .seg { display: flex; } .seg button { flex: 1; padding: 8px 6px; font-size: 13px; } }

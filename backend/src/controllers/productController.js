@@ -181,6 +181,12 @@ exports.listReviews = asyncHandler(async (req, res) => {
   res.json({ success: true, data });
 });
 
+// GET /api/reviews/my - Các đánh giá của khách đang đăng nhập (tab Đánh giá ở trang Đơn hàng của tôi)
+exports.myReviews = asyncHandler(async (req, res) => {
+  const data = await Review.find({ user: req.user._id }).select('product rating comment updatedAt');
+  res.json({ success: true, data });
+});
+
 // POST /api/products/:id/reviews - chỉ khách đã mua & đơn đã hoàn thành mới được đánh giá
 exports.createReview = asyncHandler(async (req, res) => {
   const productId = req.params.id;
