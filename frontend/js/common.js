@@ -162,6 +162,10 @@ function renderLayout() {
         ${link('/custom.html', 'Đặt hoa theo yêu cầu')}
         ${link('/posts.html', 'Bài viết')}
         ${link('/compare.html', 'So sánh')}
+        <form class="nav-search" action="/products.html" role="search">
+          <input name="q" placeholder="Tìm bó hoa, loại hoa..." value="${esc(qs('q') || '')}" aria-label="Tìm kiếm" enterkeyhint="search">
+          <button aria-label="Tìm">${ICONS.search}</button>
+        </form>
       </nav>
       <form class="search" action="/products.html">
         <input name="q" placeholder="Tìm bó hoa..." value="${esc(qs('q') || '')}" aria-label="Tìm kiếm">
