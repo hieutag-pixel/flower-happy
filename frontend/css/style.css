@@ -258,7 +258,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 }
 @media (max-width: 800px) {
   .menu-toggle { display: grid; place-items: center; }
-  .user-name, .user-trigger .ico:last-child { display: none; }
+  /* chỉ ẩn mũi tên (con trực tiếp cuối của .user-trigger), giữ biểu tượng người nằm trong .icon-link */
+  .user-name, .user-trigger > .ico:last-child { display: none; }
   .nav { display: none; position: absolute; top: 76px; left: 0; right: 0; background: var(--paper); flex-direction: column; padding: 16px; border-bottom: 1px solid var(--line); }
   .nav.open { display: flex; }
   .hero .container, .detail, .two-col, .shop { grid-template-columns: 1fr; }
