@@ -1,5 +1,11 @@
 // Middleware xử lý lỗi tập trung
+const path = require('path');
+
+// Trang web (không phải API) gõ sai đường dẫn -> trả trang 404 cho người xem, API vẫn trả JSON
 const notFound = (req, res) => {
+  if (req.method === 'GET' && !req.originalUrl.startsWith('/api') && req.accepts('html')) {
+    return res.status(404).sendFile(path.join(__dirname, '..', '..', '..', 'frontend', '404.html'));
+  }
   res.status(404).json({ success: false, message: `Không tìm thấy đường dẫn ${req.originalUrl}` });
 };
 
