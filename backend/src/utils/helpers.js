@@ -77,6 +77,13 @@ const checkDeliveryDate = (deliveryDate, minDaysAhead = 0) => {
     throw new AppError(minDaysAhead ? `Ngày giao sớm nhất là ${minDaysAhead === 1 ? 'ngày mai' : `${minDaysAhead} ngày sau`}` : 'Ngày giao không được ở quá khứ');
 };
 
+// Khung giờ giao hàng cửa hàng nhận (trùng với ô chọn ở trang thanh toán và đặt theo yêu cầu)
+const TIME_SLOTS = ['08:00 - 10:00', '10:00 - 12:00', '14:00 - 16:00', '16:00 - 18:00', '18:00 - 20:00'];
+const checkTimeSlot = (slot) => {
+  if (!TIME_SLOTS.includes(String(slot || ''))) throw new AppError('Vui lòng chọn khung giờ giao trong danh sách');
+  return String(slot);
+};
+
 // Số điện thoại Việt Nam: 10 số, bắt đầu bằng 0
 const isPhone = (v) => /^0\d{9}$/.test(String(v || '').trim());
 
@@ -89,5 +96,5 @@ const checkReceiver = ({ receiverName, receiverPhone, shippingAddress }) => {
 
 module.exports = {
   AppError, asyncHandler, slugify, escapeRegex, getPaging, orderCodePrefix, orderCode, viSearchRegex,
-  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver, isPhone,
+  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver, isPhone, TIME_SLOTS, checkTimeSlot,
 };

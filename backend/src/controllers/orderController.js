@@ -4,7 +4,7 @@ const Discount = require('../models/Discount');
 const Cart = require('../models/Cart');
 const { getOrCreateCart, buildCartResponse } = require('./cartController');
 const {
-  AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode, calcShipping, checkDeliveryDate, checkReceiver,
+  AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode, calcShipping, checkDeliveryDate, checkReceiver, checkTimeSlot,
 } = require('../utils/helpers');
 
 // Số lần tài khoản đã dùng một mã (không tính đơn đã huỷ vì huỷ đơn thì hoàn lại lượt)
@@ -107,6 +107,7 @@ exports.create = asyncHandler(async (req, res) => {
   const paymentMethod = req.body.paymentMethod === 'BANKING' ? 'BANKING' : 'COD';
   checkReceiver(req.body);
   checkDeliveryDate(deliveryDate); // bắt buộc, không ở quá khứ
+  checkTimeSlot(deliveryTimeSlot);
 
   const cartDoc = await getOrCreateCart(req.user._id);
   const cart = await buildCartResponse(cartDoc);

@@ -7,7 +7,7 @@ const FlowerType = require('../models/FlowerType');
 const Color = require('../models/Color');
 const {
   AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode,
-  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver,
+  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver, checkTimeSlot,
 } = require('../utils/helpers');
 
 const LIMITS = { maxTypes: 8, maxStemsPerType: 99, maxStemsTotal: 150 }; // giới hạn một đơn
@@ -96,6 +96,7 @@ exports.create = asyncHandler(async (req, res) => {
   const b = req.body;
   checkReceiver(b);
   checkDeliveryDate(b.deliveryDate, LEAD_DAYS);
+  checkTimeSlot(b.deliveryTimeSlot);
   const calc = await calcCustom(b);
   const data = {
     ...calc,
@@ -106,7 +107,7 @@ exports.create = asyncHandler(async (req, res) => {
     receiverPhone: String(b.receiverPhone).trim(),
     shippingAddress: String(b.shippingAddress).trim(),
     deliveryDate: b.deliveryDate,
-    deliveryTimeSlot: String(b.deliveryTimeSlot || ''),
+    deliveryTimeSlot: String(b.deliveryTimeSlot),
     cardMessage: String(b.cardMessage || '').trim().slice(0, 200),
     paymentMethod: b.paymentMethod === 'BANKING' ? 'BANKING' : 'COD',
   };
@@ -173,6 +174,10 @@ exports.adminList = asyncHandler(async (req, res) => {
 });
 
 // Luồng trạng thái: có thêm bước "Đang cắm hoa" vì hoa được làm riêng theo đơn
+const STATUS_VI = {
+  pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', making: 'Đang cắm hoa',
+  shipping: 'Đang giao', completed: 'Hoàn thành', cancelled: 'Đã huỷ',
+};
 const FLOW = {
   pending: ['confirmed', 'cancelled'],
   confirmed: ['making', 'cancelled'],
@@ -188,7 +193,7 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   if (!order) throw new AppError('Không tìm thấy đơn', 404);
   const { status, cancelReason, paymentStatus, adminNote } = req.body;
   if (status && status !== order.status) {
-    if (!FLOW[order.status].includes(status)) throw new AppError(`Không thể chuyển từ "${order.status}" sang "${status}"`);
+    if (!FLOW[order.status].includes(status)) throw new AppError(`Không thể chuyển từ "${STATUS_VI[order.status]}" sang "${STATUS_VI[status] || status}"`);
     order.status = status;
     if (status === 'cancelled') order.cancelReason = String(cancelReason || '').trim() || 'Cửa hàng huỷ';
   }
