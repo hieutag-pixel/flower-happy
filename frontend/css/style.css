@@ -333,6 +333,31 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .flower-row:last-child { border-bottom: 0; }
 .flower-row.on { background: #fbf3ec; }
 .flower-row.on .stem-ctrl { border-color: var(--gold); }
+.flower-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.flower-thumb { width: 56px; height: 56px; flex: none; border-radius: 10px; object-fit: cover; background: var(--cream); }
+.flower-thumb.empty { display: grid; place-items: center; color: var(--muted); }
+.flower-row.on .flower-thumb { box-shadow: 0 0 0 2px var(--gold); }
+/* Tông màu: chấm tròn màu hoa, chữ bên dưới */
+.tone-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.tone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px; border: 1.5px solid transparent; border-radius: 12px; background: none; cursor: pointer; font: 500 13px var(--font-body); color: var(--ink); text-align: center; line-height: 1.3; }
+@media (hover: hover) { .tone:hover { border-color: var(--line); background: #fff; } }
+.tone-dot { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(59, 42, 34, .12); transition: transform .15s; }
+.tone-dot.light { box-shadow: inset 0 0 0 1.5px var(--line); }
+.tone-dot.any { background: #fff; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line); border: 1.5px dashed var(--line); }
+.tone-dot.any .ico { width: 20px; height: 20px; }
+.tone.on { border-color: var(--brown); background: #fbf3ec; }
+.tone.on .tone-dot { transform: scale(1.08); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--brown); }
+.tone:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .flower-row { padding: 10px; gap: 8px; }
+  .flower-info { flex: 1; gap: 10px; }
+  .flower-info b { font-size: 15px; line-height: 1.35; }
+  .flower-info .composition { font-size: 12px; }
+  .flower-thumb { width: 44px; height: 44px; }
+  .flower-row .stem-ctrl button { width: 30px; height: 34px; }
+  .flower-row .stem-ctrl input { width: 32px; }
+  .tone-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+}
 .stem-ctrl input { width: 46px; border: 0; border-radius: 0; padding: 4px 0; text-align: center; font-weight: 600; -moz-appearance: textfield; }
 .stem-ctrl input::-webkit-inner-spin-button, .stem-ctrl input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .stem-ctrl button { width: 36px; height: 36px; }

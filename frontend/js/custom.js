@@ -2,7 +2,18 @@
 // Giá ở đây chỉ để xem trước; server tính lại từ database khi gửi đơn (POST /api/custom-orders).
 let opts = null; // { styles, flowers, shipping, limits, minDeliveryDate }
 const pick = { style: '', stems: {}, tone: '' }; // stems: { flowerTypeId: số cành }
-const TONES = ['', 'Pastel', 'Đỏ', 'Hồng', 'Trắng', 'Vàng', 'Tím', 'Nhiều màu'];
+// Tông màu: mỗi tông là một chấm tròn, màu lấy theo màu cánh hoa thật (hồng đỏ, cẩm tú cầu, hướng dương...).
+// Các màu chọn cách xa nhau để khách nhìn là phân biệt được ngay.
+const TONES = ['', 'Đỏ', 'Hồng', 'Trắng', 'Vàng', 'Tím', 'Pastel', 'Nhiều màu'];
+const TONE_COLORS = {
+  Đỏ: '#a3122a', // hồng đỏ
+  Hồng: '#e48aa3', // cẩm tú cầu, hồng phấn
+  Trắng: '#f7f5ee', // hồng trắng, hoa baby
+  Vàng: '#e6b80f', // hướng dương, đồng tiền
+  Tím: '#8e6fb8', // hồng tím, lavender
+  Pastel: 'conic-gradient(#f6c4cf 0 25%, #fbdcc0 0 50%, #dcd0f0 0 75%, #cfe6d6 0)',
+  'Nhiều màu': 'conic-gradient(#a3122a 0 20%, #ee8a3c 0 40%, #e6b80f 0 60%, #e48aa3 0 80%, #8e6fb8 0)' // có thêm cam của đồng tiền,
+};
 
 const chosen = () => opts.flowers.filter((f) => pick.stems[f._id] > 0);
 
@@ -54,7 +65,10 @@ function renderFlowers() {
   const { maxStemsPerType } = opts.limits;
   $('#flowers').innerHTML = opts.flowers.map((f) => `
     <div class="flower-row" data-id="${f._id}">
-      <div><b>${esc(f.name)}</b><div class="composition">${f.color ? `${esc(f.color)} · ` : ''}${money(f.pricePerStem)} / cành</div></div>
+      <div class="flower-info">
+        ${f.image ? `<img class="flower-thumb" src="${esc(f.image)}" alt="${esc(f.name)}" loading="lazy">` : `<span class="flower-thumb empty">${ICONS.flower}</span>`}
+        <div><b>${esc(f.name)}</b><div class="composition">${f.color ? `${esc(f.color)} · ` : ''}${money(f.pricePerStem)} / cành</div></div>
+      </div>
       <div class="stem-ctrl"><button type="button" class="dec" aria-label="Bớt 1 cành ${esc(f.name)}">−</button>
         <input type="number" min="0" max="${maxStemsPerType}" step="1" value="0" aria-label="Số cành ${esc(f.name)}">
         <button type="button" class="inc" aria-label="Thêm 1 cành ${esc(f.name)}">+</button></div>
@@ -84,8 +98,12 @@ function renderFlowers() {
 }
 
 function renderTones() {
-  $('#tones').innerHTML = TONES.map((t) => `<button type="button" class="chip ${pick.tone === t ? 'active' : ''}" role="radio" aria-checked="${pick.tone === t}" data-t="${esc(t)}">${t ? esc(t) : 'Để cửa hàng chọn'}</button>`).join('');
-  $('#tones').querySelectorAll('.chip').forEach((b) => (b.onclick = () => { pick.tone = b.dataset.t; renderTones(); }));
+  $('#tones').innerHTML = TONES.map((t) => {
+    const label = t || 'Cửa hàng chọn';
+    const dot = t ? `<span class="tone-dot${t === 'Trắng' ? ' light' : ''}" style="background:${TONE_COLORS[t]}"></span>` : `<span class="tone-dot any">${ICONS.flower}</span>`;
+    return `<button type="button" class="tone ${pick.tone === t ? 'on' : ''}" role="radio" aria-checked="${pick.tone === t}" data-t="${esc(t)}">${dot}<span>${esc(label)}</span></button>`;
+  }).join('');
+  $('#tones').querySelectorAll('.tone').forEach((b) => (b.onclick = () => { pick.tone = b.dataset.t; renderTones(); $(`#tones [data-t="${b.dataset.t}"]`).focus(); }));
 }
 
 // Khách chưa đăng nhập vẫn chọn thử để xem giá. Bấm gửi thì lưu lựa chọn tạm vào trình duyệt,

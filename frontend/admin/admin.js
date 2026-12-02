@@ -415,11 +415,26 @@ function renderCategories() {
 function renderFlowers() {
   return simpleCrud({
     endpoint: '/flower-types',
-    columns: [['Tên loại hoa', (r) => `<b>${esc(r.name)}</b>`], ['Màu sắc', (r) => esc(r.color || '')], ['Giá mỗi cành', (r) => money(r.pricePerStem)], ['Trạng thái', (r) => yes(r.status)]],
+    columns: [['Tên loại hoa', (r) => `${r.image ? `<img src="${esc(r.image)}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:8px">` : ''}<b>${esc(r.name)}</b>`], ['Màu sắc', (r) => esc(r.color || '')], ['Giá mỗi cành', (r) => money(r.pricePerStem)], ['Trạng thái', (r) => yes(r.status)]],
     fields: (r) => `${input('name', 'Tên loại hoa *', r.name, 'required')}
       <div class="row">${input('color', 'Màu sắc', r.color)}${input('pricePerStem', 'Giá mỗi cành (đ)', r.pricePerStem ?? 0, 'type="number" min="0" step="1000"')}</div>
-      ${input('image', 'Đường dẫn ảnh', r.image)}${checkbox('status', 'Đang sử dụng', r.status !== false)}`,
-    toBody: (f) => ({ name: f.get('name'), color: f.get('color'), pricePerStem: Number(f.get('pricePerStem') || 0), image: f.get('image'), status: !!f.get('status') }),
+      <div class="field"><label>Ảnh loại hoa (hiện ở trang Đặt hoa theo yêu cầu)</label>
+        <div style="display:flex;gap:10px;align-items:center"><img id="flImgPreview" src="${esc(r.image || '')}" alt="" class="${r.image ? '' : 'hidden'}" style="width:56px;height:56px;object-fit:cover;border-radius:10px">
+          <input name="image" id="flImg" value="${esc(r.image || '')}" placeholder="/images/flowers/hoa-hong-do.jpg"></div>
+        <input type="file" id="flImgFile" accept="image/*" style="margin-top:8px"></div>
+      ${checkbox('status', 'Đang sử dụng', r.status !== false)}`,
+    toBody: (f) => ({ name: f.get('name'), color: f.get('color'), pricePerStem: Number(f.get('pricePerStem') || 0), image: (f.get('image') || '').trim(), status: !!f.get('status') }),
+    afterForm: () => {
+      const showImg = () => { const u = $('#flImg').value.trim(); $('#flImgPreview').src = u; $('#flImgPreview').classList.toggle('hidden', !u); };
+      $('#flImg').oninput = showImg;
+      $('#flImgFile').onchange = async (e) => {
+        const fd = new FormData();
+        fd.append('image', e.target.files[0]);
+        try { const r = await adminApi('/upload', { method: 'POST', body: fd }); $('#flImg').value = r.url; showImg(); toast('Đã tải ảnh lên'); }
+        catch (err) { toast(err.message, 'err'); }
+        e.target.value = '';
+      };
+    },
   })();
 }
 
