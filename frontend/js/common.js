@@ -51,8 +51,8 @@ const stars = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n
 const priceOf = (p) => (p.salePrice != null && p.salePrice < p.originalPrice ? p.salePrice : p.originalPrice);
 
 const ORDER_STATUS = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', shipping: 'Đang giao', completed: 'Hoàn thành', cancelled: 'Đã huỷ' };
-// Tài khoản nhận chuyển khoản của cửa hàng (dữ liệu mẫu - đổi thành tài khoản thật trước khi dùng)
-const BANK_INFO = { bank: 'Ngân hàng (cập nhật)', account: 'Số tài khoản (cập nhật)', owner: 'Chủ tài khoản (cập nhật)' };
+// Tài khoản nhận chuyển khoản của cửa hàng
+const BANK_INFO = { bank: 'MB Bank', account: '0379543397', owner: 'NGUYỄN PHƯƠNG HIẾU' };
 // Khung hướng dẫn chuyển khoản. content: nội dung chuyển khoản (mã đơn); amount: số tiền cần chuyển (nếu đã biết)
 function bankInfoHtml(content, amount) {
   return `<div class="bank-box"><b>Thông tin chuyển khoản</b>
