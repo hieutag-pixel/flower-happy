@@ -26,7 +26,7 @@ const customOrderSchema = new mongoose.Schema(
     styleName: { type: String, required: true }, // tên kiểu dáng lúc đặt
     stylePrice: { type: Number, default: 0 }, // phí kiểu dáng lúc đặt
     flowers: { type: [customFlowerSchema], validate: [(v) => v.length > 0, 'Chưa chọn loại hoa nào'] },
-    colorTone: { type: String, default: '' }, // tông màu khách muốn
+    colorTone: { type: String, default: '' }, // màu hoa của đơn, server tự ghi từ màu các loại hoa (vd: "Trắng, Hồng")
     note: { type: String, default: '' }, // mô tả thêm (giấy gói, nơ, phong cách...)
     receiverName: { type: String, required: [true, 'Thiếu tên người nhận'] },
     receiverPhone: { type: String, required: [true, 'Thiếu SĐT người nhận'] },

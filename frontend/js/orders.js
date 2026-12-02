@@ -40,7 +40,7 @@ function customOrderHtml(o) {
       <div class="order-head"><div><b>Đơn ${o.code}</b> <span class="variant custom">Theo yêu cầu</span> <span class="muted">• ${fmtDateTime(o.createdAt)}</span></div>
         <span class="status ${o.status}">${CUSTOM_STATUS[o.status]}</span></div>
       <table class="table custom-lines" style="margin:10px 0">
-        <tr><td><b>${esc(o.styleName)}</b>${o.colorTone ? ` · tông ${esc(o.colorTone)}` : ''}${o.note ? `<div class="composition">${esc(o.note)}</div>` : ''}</td>
+        <tr><td><b>${esc(o.styleName)}</b>${o.colorTone ? ` · màu hoa: ${esc(o.colorTone)}` : ''}${o.note ? `<div class="composition">${esc(o.note)}</div>` : ''}</td>
           <td style="text-align:right;white-space:nowrap">${money(o.stylePrice)}</td></tr>
         ${o.flowers.map((f) => `<tr><td>${f.stems} × ${esc(f.flowerName)} <span class="muted">(${money(f.pricePerStem)}/cành)</span></td>
           <td style="text-align:right;white-space:nowrap">${money(f.stems * f.pricePerStem)}</td></tr>`).join('')}

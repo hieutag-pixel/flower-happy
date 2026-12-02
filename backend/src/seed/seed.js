@@ -150,13 +150,17 @@ const IMG = (f) => `/images/products/${f}`;
 
     // 6b. Đơn theo yêu cầu mẫu (khách tự chọn kiểu dáng + loại hoa), mã YC-<ngày>-<STT>
     const shipOf = (sub) => (sub >= Number(process.env.FREE_SHIP_FROM || 500000) ? 0 : Number(process.env.SHIPPING_FEE || 30000));
-    const customOrders = data.customOrders.map(([styleSlug, picks, colorTone, note, status], i) => {
+    const customOrders = data.customOrders.map(([styleSlug, picks, note, status], i) => {
       const style = cats.find((c) => c.slug === styleSlug);
       const fl = picks.map(([name, stems]) => {
         const f = flowers.find((x) => x.name === name);
         return { flowerType: f._id, flowerName: f.name, color: f.color, stems, pricePerStem: f.pricePerStem };
       });
       const flowerTotal = fl.reduce((s, f) => s + f.stems * f.pricePerStem, 0);
+      // Màu hoa của đơn: màu các loại hoa, màu nhiều cành nhất trước (giống server khi khách đặt)
+      const stemsByColor = {};
+      fl.forEach((f) => { stemsByColor[f.color] = (stemsByColor[f.color] || 0) + f.stems; });
+      const colorTone = Object.keys(stemsByColor).sort((a, b) => stemsByColor[b] - stemsByColor[a]).join(', ');
       const subTotal = style.basePrice + flowerTotal;
       const shippingFee = shipOf(subTotal);
       const user = clients[i % clients.length];

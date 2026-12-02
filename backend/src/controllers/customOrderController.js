@@ -13,17 +13,12 @@ const {
 const LIMITS = { maxTypes: 8, maxStemsPerType: 99, maxStemsTotal: 150 }; // giới hạn một đơn
 const LEAD_DAYS = 1; // cần ít nhất 1 ngày để nhập hoa và cắm theo yêu cầu
 const CODE_HEAD = 'YC';
-const MIXED_TONE = 'Phối nhiều màu'; // tông khi khách chọn hoa nhiều màu và muốn phối đều
-
-// Tông màu chỉ được là màu của chính các loại hoa khách chọn (lấy từ database), hoặc phối nhiều màu,
-// hoặc để trống (cửa hàng tự phối). Chọn hồng trắng mà tông "Hồng" là không hợp lệ.
-const checkTone = (tone, lines) => {
-  const t = String(tone || '').trim();
-  if (!t) return '';
-  const colors = [...new Set(lines.map((l) => l.color).filter(Boolean))];
-  if (t === MIXED_TONE && colors.length > 1) return t;
-  if (colors.includes(t)) return t;
-  throw new AppError(`Tông màu "${t}" không có trong các loại hoa bạn chọn. Hãy chọn lại tông màu`);
+// Màu của bó hoa = màu các loại hoa khách chọn (bảng Màu sắc), màu nhiều cành nhất đứng trước.
+// Khách không chọn tông màu riêng nữa; server tự ghi vào colorTone để cửa hàng xem nhanh.
+const flowerColors = (lines) => {
+  const stems = {};
+  lines.forEach((l) => { if (l.color) stems[l.color] = (stems[l.color] || 0) + l.stems; });
+  return Object.keys(stems).sort((a, b) => stems[b] - stems[a]).join(', ');
 };
 
 // Kiểm tra kiểu dáng + danh sách hoa khách gửi, tính tiền từ database.
@@ -87,7 +82,7 @@ exports.options = asyncHandler(async (req, res) => {
   ]);
   res.json({
     success: true,
-    data: { styles, flowers, colors, mixedTone: MIXED_TONE, shipping: shippingConfig(), limits: LIMITS, minDeliveryDate: todayVN(LEAD_DAYS) },
+    data: { styles, flowers, colors, shipping: shippingConfig(), limits: LIMITS, minDeliveryDate: todayVN(LEAD_DAYS) },
   });
 });
 
@@ -105,7 +100,7 @@ exports.create = asyncHandler(async (req, res) => {
   const data = {
     ...calc,
     user: req.user._id,
-    colorTone: checkTone(b.colorTone, calc.flowers),
+    colorTone: flowerColors(calc.flowers),
     note: String(b.note || '').trim().slice(0, 500),
     receiverName: String(b.receiverName).trim(),
     receiverPhone: String(b.receiverPhone).trim(),

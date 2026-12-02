@@ -198,7 +198,7 @@ async function customDetail(id) {
     <p><b>Khách:</b> ${esc(o.user?.fullName || '')} (${esc(o.user?.email || '')})<br>
     <b>Người nhận:</b> ${esc(o.receiverName)} – ${esc(o.receiverPhone)}<br><b>Địa chỉ:</b> ${esc(o.shippingAddress)}<br>
     <b>Giao:</b> ${fmtDate(o.deliveryDate)} ${esc(o.deliveryTimeSlot)}<br>
-    ${o.colorTone ? `<b>Tông màu:</b> ${esc(o.colorTone)}<br>` : ''}${o.note ? `<b>Mô tả của khách:</b> ${esc(o.note)}<br>` : ''}
+    ${o.colorTone ? `<b>Màu hoa:</b> ${esc(o.colorTone)}<br>` : ''}${o.note ? `<b>Mô tả của khách:</b> ${esc(o.note)}<br>` : ''}
     ${o.cardMessage ? `<b>Lời nhắn thiệp:</b> “${esc(o.cardMessage)}”<br>` : ''}
     ${o.cancelReason ? `<b>Lý do huỷ:</b> ${esc(o.cancelReason)}<br>` : ''}</p>
     <table class="table custom-lines">
@@ -440,7 +440,7 @@ function renderFlowers() {
   })();
 }
 
-// Màu sắc: màu của loại hoa và chấm tông màu ở trang Đặt hoa theo yêu cầu
+// Màu sắc: màu của loại hoa, hiện thành chấm màu ở trang Đặt hoa theo yêu cầu
 function renderColors() {
   const dot = (hex) => `<span style="display:inline-block;width:22px;height:22px;border-radius:50%;background:${esc(hex || '#c9b8a8')};box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);vertical-align:middle;margin-right:8px"></span>`;
   return simpleCrud({
@@ -451,7 +451,7 @@ function renderColors() {
         <div style="display:flex;gap:10px;align-items:center"><input type="color" id="hexPick" value="${esc(r.hex || '#c9b8a8')}" style="width:56px;height:40px;padding:2px">
           <input name="hex" id="hexText" value="${esc(r.hex || '#c9b8a8')}" pattern="#[0-9a-fA-F]{6}" required></div></div>
       ${checkbox('status', 'Đang sử dụng', r.status !== false)}
-      <p class="hint">Tên màu phải trùng với ô Màu sắc của loại hoa. Đổi tên màu thì sửa lại màu ở các loại hoa đang dùng.</p>`,
+      <p class="hint">Màu này hiện thành chấm tròn cạnh loại hoa ở trang Đặt hoa theo yêu cầu. Tên màu phải trùng với ô Màu sắc của loại hoa; đổi tên màu thì sửa lại màu ở các loại hoa đang dùng.</p>`,
     toBody: (f) => ({ name: f.get('name'), hex: (f.get('hex') || '').trim().toLowerCase(), status: !!f.get('status') }),
     afterForm: () => {
       $('#hexPick').oninput = (e) => { $('#hexText').value = e.target.value; };
