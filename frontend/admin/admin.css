@@ -70,3 +70,6 @@ body.admin-login { min-height: 100vh; display: grid; place-items: center; backgr
 /* Số đơn đang chờ xác nhận cạnh mục menu */
 .menu-count { margin-left: auto; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--brown); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
 .custom-lines td { padding: 6px 10px; }
+
+/* Mã đơn và nút "Chi tiết" không bị ngắt giữa chừng trong bảng đơn hàng */
+.admin .table td:first-child > b:first-child, .admin .table td .btn-sm { white-space: nowrap; }
