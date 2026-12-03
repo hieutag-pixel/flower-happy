@@ -11,11 +11,19 @@ const colorSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// So tên màu không phân biệt hoa/thường ("Đỏ" và "đỏ" là một màu)
+const nameRegex = (n) => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+colorSchema.pre('validate', async function () {
+  if (!this.isModified('name') || !this.name) return;
+  const dup = await this.constructor.findOne({ name: nameRegex(this.name.trim()), _id: { $ne: this._id } });
+  if (dup) this.invalidate('name', `Màu "${dup.name}" đã có`);
+});
+
 // Lấy màu theo tên, chưa có thì tạo mới (màu xám be mặc định, admin sửa lại ở mục Màu sắc)
 colorSchema.statics.ensure = async function ensure(name) {
   const n = String(name || '').trim();
   if (!n) return null;
-  return (await this.findOne({ name: n })) || this.create({ name: n });
+  return (await this.findOne({ name: nameRegex(n) })) || this.create({ name: n });
 };
 
 module.exports = mongoose.model('Color', colorSchema);
