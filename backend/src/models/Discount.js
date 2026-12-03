@@ -21,6 +21,15 @@ const discountSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Kiểm tra dữ liệu khi admin thêm/sửa mã: % không quá 100, giá trị > 0, ngày kết thúc không trước ngày bắt đầu
+discountSchema.pre('validate', function () {
+  if (!(this.value > 0)) this.invalidate('value', 'Giá trị giảm phải lớn hơn 0');
+  else if (this.type === 'percentage' && this.value > 100) this.invalidate('value', 'Giảm theo % không được quá 100%');
+  if (this.startDate && this.endDate && this.endDate < this.startDate)
+    this.invalidate('endDate', 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu');
+  if (this.maxUsage != null && this.maxUsage < 1) this.invalidate('maxUsage', 'Số lượt tối đa phải từ 1 trở lên');
+});
+
 // Kiểm tra mã có dùng được cho đơn có tạm tính subTotal không. Trả về số tiền giảm.
 discountSchema.methods.calculate = function (subTotal) {
   const now = new Date();
