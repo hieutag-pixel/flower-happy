@@ -52,6 +52,10 @@ async function renderDashboard() {
       <label style="margin:0">Từ</label><input type="date" id="from"><label style="margin:0">đến</label><input type="date" id="to">
       <button class="btn btn-sm" id="statBtn">Xem</button></div><div id="statBody">Đang tải...</div>`;
   const load = async () => {
+    if ($('#from').value && $('#to').value && $('#from').value > $('#to').value) {
+      toast('Ngày "Từ" phải trước hoặc bằng ngày "đến"', 'err');
+      return;
+    }
     const p = new URLSearchParams({ period: $('#period').value });
     if ($('#from').value) p.set('from', $('#from').value);
     if ($('#to').value) p.set('to', $('#to').value);

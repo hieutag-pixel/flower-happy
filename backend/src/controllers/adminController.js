@@ -39,6 +39,8 @@ exports.stats = asyncHandler(async (req, res) => {
     ? new Date(`${req.query.from}T00:00:00`)
     : new Date(to.getTime() - (period === 'day' ? 30 : period === 'month' ? 365 : 365 * 5) * 864e5);
 
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) throw new AppError('Ngày không hợp lệ');
+  if (from > to) throw new AppError('Ngày "Từ" phải trước hoặc bằng ngày "đến"');
   const fmt = { day: '%Y-%m-%d', month: '%Y-%m', year: '%Y' }[period];
 
   // Doanh thu theo ngày/tháng/năm (chỉ đơn hoàn thành) - tính cho cả đơn hàng thường và đơn theo yêu cầu
