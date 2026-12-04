@@ -67,7 +67,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 /* Badge số lượng giỏ: hình tròn nhỏ ở góc trên phải icon */
 .badge { position: absolute; top: -5px; right: -8px; background: var(--brown); color: #fff; font-size: 10px; font-weight: 700; min-width: 17px; height: 17px; border-radius: 999px; display: grid; place-items: center; padding: 0 4px; line-height: 1; border: 2px solid var(--paper); box-sizing: content-box; }
 .user-trigger { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
-.user-trigger .ico:last-child { width: 16px; height: 16px; color: var(--muted); }
+.user-trigger > .ico:last-child { /* chỉ mũi tên, không trúng icon người */  width: 16px; height: 16px; color: var(--muted); }
 .user-name { transition: color .2s; }
 .user-menu { position: relative; }
 .user-menu .dropdown { position: absolute; right: 0; top: 130%; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 190px; padding: 6px; display: none; }
