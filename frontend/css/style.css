@@ -402,3 +402,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .nav-search { display: none; }
 .nav-search input { border-radius: 999px; padding-right: 44px; }
 .nav-search button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--muted); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
+
+/* iPhone tự phóng to khi bấm vào ô nhập chữ nhỏ hơn 16px */
+@media (max-width: 800px) { input, select, textarea { font-size: 16px; } }

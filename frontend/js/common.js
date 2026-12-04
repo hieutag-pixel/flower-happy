@@ -308,4 +308,22 @@ function pagination(el, { page, totalPages }, onGo) {
   el.querySelectorAll('button').forEach((b) => (b.onclick = () => onGo(Number(b.dataset.p))));
 }
 
+// Gắn nhãn với ô nhập (label for -> id) để trình đọc màn hình đọc đúng tên ô và bấm vào nhãn thì con trỏ vào ô.
+// Áp dụng cho mọi .field có 1 nhãn + 1 ô nhập, kể cả form sinh ra sau (hộp thoại quản trị, form đánh giá).
+let labelSeq = 0;
+function linkLabels(root = document) {
+  root.querySelectorAll('.field').forEach((f) => {
+    const label = f.querySelector(':scope > label:not([for])');
+    const inputs = f.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]), select, textarea');
+    if (!label || inputs.length !== 1 || label.contains(inputs[0])) return;
+    const input = inputs[0];
+    if (!input.id) input.id = `f${++labelSeq}-${input.name || 'input'}`;
+    label.htmlFor = input.id;
+  });
+}
+
 document.addEventListener('DOMContentLoaded', renderLayout);
+document.addEventListener('DOMContentLoaded', () => {
+  linkLabels();
+  new MutationObserver(() => linkLabels()).observe(document.body, { childList: true, subtree: true });
+});
