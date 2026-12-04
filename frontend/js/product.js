@@ -126,7 +126,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.querySelectorAll('.thumbs img').forEach((x) => x.classList.remove('active'));
       img.classList.add('active');
     }));
-    $('#related').innerHTML = res.related.map(productCard).join('');
+    if (res.related?.length) $('#related').innerHTML = res.related.map(productCard).join('');
+    else $('#related').closest('section')?.remove(); // không có sản phẩm liên quan thì bỏ cả mục
     loadReviews();
     if (guest) { if ($('#loginBtn')) $('#loginBtn').onclick = () => Auth.goLogin(); }
     else setupOrderButtons();
@@ -134,6 +135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Sản phẩm không tồn tại / đã ẩn: chỉ báo lỗi, bỏ khung đánh giá bên dưới
     $('#detail').innerHTML = `<div class="empty">${esc(e.message)}<br><a class="btn" style="margin-top:14px" href="/products.html">Xem sản phẩm khác</a></div>`;
     $('#reviews')?.closest('section')?.remove();
+    $('#related')?.closest('section')?.remove();
     return;
   }
 
