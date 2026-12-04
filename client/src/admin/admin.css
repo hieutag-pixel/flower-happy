@@ -40,6 +40,12 @@ dialog form { padding: 24px; max-height: 88vh; overflow-y: auto; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .checks label { font-weight: 400; display: flex; gap: 6px; align-items: center; }
 .checks input { width: auto; }
+.assign-box { margin-top: 10px; }
+.assign-list { max-height: 220px; overflow-y: auto; border: 1.5px solid var(--line); border-radius: 10px; margin-top: 8px; padding: 4px 0; }
+.assign-list label { font-weight: 400; display: flex; gap: 10px; align-items: center; padding: 8px 12px; margin: 0; cursor: pointer; }
+.assign-list label:hover { background: var(--cream); }
+.assign-list input { width: auto; flex-shrink: 0; }
+.assign-list p { padding: 8px 12px; margin: 0; }
 .comp-row { display: grid; grid-template-columns: 1fr 72px 72px 72px 130px 36px; gap: 8px; margin-bottom: 8px; align-items: center; }
 .comp-row input, .comp-row select { padding: 8px 10px; }
 .comp-head { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }

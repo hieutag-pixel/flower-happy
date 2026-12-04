@@ -135,6 +135,55 @@ export const ColorsAdmin = () => (
 );
 
 // ---------- Mã giảm giá (use case: chỉ Thêm, Sửa) ----------
+// Bỏ dấu tiếng Việt để tìm "nguyen" ra "Nguyễn"
+const plain = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+// Chọn tài khoản được dùng mã. Không chọn ai = mọi tài khoản đều dùng được (assignedUsers rỗng).
+// Các tài khoản đã chọn gửi đi bằng ô ẩn "au", nên lọc danh sách không làm mất lựa chọn.
+function AssignUsers({ value }) {
+  const [users, setUsers] = useState(null);
+  const [only, setOnly] = useState(value.length > 0);
+  const [picked, setPicked] = useState(() => new Set(value.map(String)));
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    let alive = true;
+    adminApi('/admin/users?role=client&limit=100')
+      .then((x) => alive && setUsers(x.data))
+      .catch((e) => { if (alive) { setUsers([]); toast(e.message, 'err'); } });
+    return () => { alive = false; };
+  }, []);
+  const toggle = (id) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const key = plain(q.trim());
+  const list = (users || []).filter((u) => !key || plain(`${u.fullName} ${u.email} ${u.phone || ''}`).includes(key));
+
+  return (
+    <div className="field" role="group" aria-labelledby="dc-scope">
+      <label id="dc-scope">Áp dụng cho</label>
+      <div className="checks">
+        <label><input type="radio" name="scope" value="all" checked={!only} onChange={() => setOnly(false)} /> Mọi tài khoản</label>
+        <label><input type="radio" name="scope" value="some" checked={only} onChange={() => setOnly(true)} /> Chỉ một số tài khoản</label>
+      </div>
+      {only && (
+        <div className="assign-box">
+          <input type="search" placeholder="Tìm theo tên, email, SĐT" aria-label="Tìm tài khoản" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="assign-list">
+            {users === null && <p className="muted">Đang tải...</p>}
+            {users && !list.length && <p className="muted">Không có tài khoản phù hợp</p>}
+            {list.map((u) => (
+              <label key={u._id}>
+                <input type="checkbox" checked={picked.has(u._id)} onChange={() => toggle(u._id)} />
+                <span><b>{u.fullName}</b> <span className="muted">{u.email}{u.status === false ? ' (đã khoá)' : ''}</span></span>
+              </label>
+            ))}
+          </div>
+          <p className="hint">Đã chọn {picked.size} tài khoản. Chỉ những tài khoản này thấy mã ở trang thanh toán và dùng được mã.</p>
+          {[...picked].map((id) => <input key={id} type="hidden" name="au" value={id} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DiscountForm({ row: r }) {
   return (
     <>
@@ -153,7 +202,11 @@ function DiscountForm({ row: r }) {
         <Field label="Ngày bắt đầu *" name="startDate" type="date" required defaultValue={toDateInput(r.startDate)} />
         <Field label="Ngày kết thúc *" name="endDate" type="date" required defaultValue={toDateInput(r.endDate)} />
       </div>
-      <Field label="Số lượt tối đa" name="maxUsage" type="number" min="1" defaultValue={r.maxUsage ?? 100} />
+      <div className="row">
+        <Field label="Số lượt tối đa (cả cửa hàng)" name="maxUsage" type="number" min="1" defaultValue={r.maxUsage ?? 100} />
+        <Field label="Mỗi tài khoản dùng tối đa (lần)" name="perUserLimit" type="number" min="1" defaultValue={r.perUserLimit ?? 1} />
+      </div>
+      <AssignUsers value={r.assignedUsers || []} />
       <Check name="status" label="Đang bật" defaultChecked={r.status !== false} />
     </>
   );
@@ -169,13 +222,19 @@ export const DiscountsAdmin = () => (
       ['Đơn tối thiểu', (r) => money(r.minOrder)],
       ['Thời gian', (r) => `${fmtDate(r.startDate)} – ${fmtDate(r.endDate)}`],
       ['Đã dùng', (r) => `${r.usedCount}/${r.maxUsage}`],
+      ['Áp dụng cho', (r) => (r.assignedUsers?.length ? `${r.assignedUsers.length} tài khoản` : 'Mọi tài khoản')],
       ['Trạng thái', (r) => (r.status ? <span className="status completed">Bật</span> : <span className="status cancelled">Tắt</span>)],
     ]}
     Form={DiscountForm}
-    toBody={(f) => ({
-      code: f.get('code'), type: f.get('type'), value: Number(f.get('value')), maxDiscount: f.get('maxDiscount') ? Number(f.get('maxDiscount')) : null,
-      minOrder: Number(f.get('minOrder') || 0), startDate: f.get('startDate'), endDate: `${f.get('endDate')}T23:59:59`, maxUsage: Number(f.get('maxUsage') || 100), status: !!f.get('status'),
-    })}
+    toBody={(f) => {
+      const assignedUsers = f.get('scope') === 'some' ? f.getAll('au') : [];
+      if (f.get('scope') === 'some' && !assignedUsers.length) throw new Error('Chọn ít nhất một tài khoản, hoặc chọn "Mọi tài khoản"');
+      return {
+        code: f.get('code'), type: f.get('type'), value: Number(f.get('value')), maxDiscount: f.get('maxDiscount') ? Number(f.get('maxDiscount')) : null,
+        minOrder: Number(f.get('minOrder') || 0), startDate: f.get('startDate'), endDate: `${f.get('endDate')}T23:59:59`, maxUsage: Number(f.get('maxUsage') || 100),
+        perUserLimit: Number(f.get('perUserLimit') || 1), assignedUsers, status: !!f.get('status'),
+      };
+    }}
   />
 );
 
