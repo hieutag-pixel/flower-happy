@@ -25,7 +25,8 @@ function calc() {
   const flowerTotal = lines.reduce((s, l) => s + l.line, 0);
   const stylePrice = style ? style.basePrice : 0;
   const subTotal = stylePrice + flowerTotal;
-  const ship = subTotal >= opts.shipping.freeFrom ? 0 : opts.shipping.fee;
+  // Chưa chọn kiểu dáng hay loại hoa nào thì chưa tính phí giao (tránh hiện tổng 30.000đ cho đơn trống)
+  const ship = !subTotal || subTotal >= opts.shipping.freeFrom ? 0 : opts.shipping.fee;
   return { style, lines, flowerTotal, stylePrice, subTotal, ship, total: subTotal + ship, stems: lines.reduce((s, l) => s + l.stems, 0) };
 }
 
@@ -41,7 +42,7 @@ function renderSummary() {
     ${c.lines.length ? `<div class="summary-line"><span>Màu hoa</span><span class="summary-colors">${chosenColors().map((n) => `${colorDot(n)}${esc(n)}`).join(' ')}</span></div>` : ''}
     <div class="summary-line"><span>Phí kiểu dáng</span><span>${money(c.stylePrice)}</span></div>
     <div class="summary-line"><span>Tiền hoa</span><span>${money(c.flowerTotal)}</span></div>
-    <div class="summary-line"><span>Phí giao hàng</span><span>${c.ship ? money(c.ship) : 'Miễn phí'}</span></div>
+    <div class="summary-line"><span>Phí giao hàng</span><span>${!c.subTotal ? '—' : c.ship ? money(c.ship) : 'Miễn phí'}</span></div>
     ${c.ship && c.subTotal ? `<div class="hint">Đặt thêm ${money(missShip)} để được miễn phí giao hàng.</div>` : ''}
     <div class="summary-line summary-total"><span>Tổng cộng</span><span>${money(c.total)}</span></div>`;
   $('#mobileTotal').innerHTML = `<span>${c.stems} cành${c.style ? ` · ${esc(c.style.name)}` : ''}</span><b>${money(c.total)}</b>`;
