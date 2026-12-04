@@ -530,12 +530,10 @@ function go(tab) {
   document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
   $('#tabTitle').textContent = TABS[tab][0];
   view().innerHTML = '<p class="muted">Đang tải...</p>';
-  // Điện thoại: menu chiếm cả màn hình đầu, bấm mục nào thì cuộn xuống phần nội dung của mục đó.
-  // Cuộn sau khi nội dung đã tải xong, lúc còn "Đang tải..." trang chưa đủ dài để cuộn tới.
-  const scrollToTitle = window.matchMedia('(max-width: 800px)').matches && document.readyState === 'complete';
-  Promise.resolve(TABS[tab][1]())
-    .catch((e) => { view().innerHTML = `<div class="panel empty">${esc(e.message)}</div>`; })
-    .finally(() => { if (scrollToTitle) $('#tabTitle').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  Promise.resolve(TABS[tab][1]()).catch((e) => { view().innerHTML = `<div class="panel empty">${esc(e.message)}</div>`; });
+  // Điện thoại: menu chiếm cả màn hình đầu, bấm mục nào thì cuộn xuống phần nội dung của mục đó
+  if (window.matchMedia('(max-width: 800px)').matches && document.readyState === 'complete')
+    $('#tabTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
