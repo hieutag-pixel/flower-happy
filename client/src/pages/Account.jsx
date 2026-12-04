@@ -116,7 +116,7 @@ export default function Account() {
   return (
     <main className="container" style={{ paddingBottom: 56 }}>
       <h1 className="page-title">Tài khoản của tôi</h1>
-      <div className="two-col" style={{ gridTemplateColumns: '1fr 1fr' }}>
+      <div className="two-col account-cols">
         <div>
           <InfoForm />
           <PasswordForm />

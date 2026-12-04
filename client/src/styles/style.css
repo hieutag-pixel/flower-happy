@@ -126,6 +126,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .filter-box a { display: block; padding: 4px 0; color: var(--muted); }
 .filter-box a.active, .filter-box a:hover { color: var(--brown); font-weight: 600; }
 .filter-toggle { display: none; }
+/* Trang Tài khoản: 2 cột bằng nhau trên máy tính (bản cũ ghi cứng trong thẻ nên điện thoại không xếp dọc được) */
+.two-col.account-cols { grid-template-columns: 1fr 1fr; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; }
 .toolbar select { width: auto; }
 .pagination { display: flex; justify-content: center; gap: 6px; margin-top: 28px; }
@@ -273,6 +275,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .search { display: none; }
   .nav-search { display: block; position: relative; margin-top: 8px; }
   .hero .container, .detail, .two-col, .shop { grid-template-columns: 1fr; }
+  .two-col.account-cols { grid-template-columns: 1fr; }
   .filter-box { position: static; }
   /* Bộ lọc thu vào nút "Lọc sản phẩm", bấm mới mở */
   .filter-toggle { display: inline-flex; }
