@@ -116,6 +116,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .card h3 { font-size: 18px; margin: 0; }
 .price { font-weight: 700; color: var(--brown); font-size: 17px; }
 .price del { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 6px; }
+/* Thẻ sản phẩm hẹp (2 cột trên điện thoại): giá cũ xuống dòng thay vì bị cắt */
+.card .price { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.card .price del { margin-left: 0; }
 .card .actions { margin-top: auto; display: flex; gap: 8px; }
 .card .actions .btn { flex: 1; padding: 8px 10px; font-size: 13px; }
 
