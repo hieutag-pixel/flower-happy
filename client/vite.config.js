@@ -8,10 +8,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // Khi dev: API, ảnh có sẵn (frontend/images) và ảnh admin tải lên đều lấy từ Express
+    // Khi dev: API và ảnh admin tải lên lấy từ Express.
+    // Ảnh có sẵn (logo, sản phẩm, loại hoa) nằm ở client/public/images, Vite phục vụ trực tiếp.
     proxy: {
       '/api': BACKEND,
-      '/images': BACKEND,
       '/uploads': BACKEND,
     },
   },

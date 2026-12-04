@@ -1,6 +1,6 @@
 # 🌸 Flowers Happy – Website kinh doanh hoa tươi (Dự án tốt nghiệp)
 
-Công nghệ: **Node.js + Express** (backend API) · **MongoDB + Mongoose** (cơ sở dữ liệu) · **HTML/CSS/JavaScript thuần** (giao diện, do chính Express phục vụ).
+Công nghệ: **Node.js + Express** (backend API) · **MongoDB + Mongoose** (cơ sở dữ liệu) · **ReactJS** (giao diện, Vite + React Router, thư mục `client`; build xong do chính Express phục vụ).
 Chỉ cần chạy **một lệnh** là có cả web khách hàng, trang quản trị và API.
 
 ---
@@ -37,14 +37,20 @@ copy .env.example .env
 # Bước 4: nạp dữ liệu mẫu vào MongoDB (20 sản phẩm, đơn hàng, mã giảm giá, bài viết...)
 npm run seed
 
-# Bước 5: chạy server
+# Bước 5: cài và build giao diện React (tạo thư mục client/dist)
+cd ../client
+npm install
+npm run build
+
+# Bước 6: chạy server
+cd ../backend
 npm run dev
 ```
 
 Thấy dòng `🌸 Flower Happy đang chạy tại: http://localhost:5000` là thành công. Mở trình duyệt:
 
-- Web khách hàng: **http://localhost:5000** (đăng nhập tại `/login.html`)
-- Trang quản trị: **http://localhost:5000/admin/login.html** (trang đăng nhập riêng, chỉ nhận tài khoản admin; có link nhỏ "Quản trị" ở chân trang web)
+- Web khách hàng: **http://localhost:5000** (đăng nhập tại `/dang-nhap`)
+- Trang quản trị: **http://localhost:5000/admin/dang-nhap** (trang đăng nhập riêng, chỉ nhận tài khoản admin; có link nhỏ "Quản trị" ở chân trang web)
 
 > Phiên đăng nhập khách và phiên quản trị **tách riêng** (localStorage `fh_token`/`fh_user` cho khách, `fh_admin_token`/`fh_admin_user` cho admin). Cùng một trình duyệt có thể mở tab 1 đăng nhập khách, tab 2 đăng nhập admin mà không ảnh hưởng nhau; đăng xuất bên nào chỉ thoát bên đó.
 
@@ -69,38 +75,26 @@ Mã cấp riêng theo tài khoản (số lượt giới hạn): `AN30K` (khach@)
 | `Thiếu JWT_SECRET` / `Thiếu MONGODB_URI` | Chưa tạo file `.env` (bước 3) |
 | `EADDRINUSE :5000` | Đã có server khác chạy cổng 5000 → tắt terminal cũ hoặc đổi `PORT` trong `.env` |
 | Trang web trống, báo "Không tải được dữ liệu" | Chưa chạy `npm run seed` hoặc server đang tắt |
+| Trang báo "Chưa có giao diện" | Chưa build giao diện: `cd client` → `npm install` → `npm run build` |
+| Sửa code React mà cổng 5000 không đổi | Chạy lại `npm run build` trong `client` (hoặc dùng chế độ dev ở mục dưới) |
 
-### Giao diện ReactJS (đang chuyển dần, thư mục `client/`)
+### Sửa giao diện (chế độ dev, thư mục `client/`)
 
-Giao diện đang được viết lại bằng **Vite + React + React Router** trong `client/`. Backend và mọi API `/api/*` giữ nguyên. Trong lúc chuyển, bản cũ ở `frontend/` vẫn chạy như trước tại http://localhost:5000.
-
-Mở **hai terminal**:
+Khi sửa giao diện React, chạy **hai terminal** để trang tự cập nhật ngay mỗi lần lưu file, không cần build lại:
 
 ```bash
-# Terminal 1: backend (như trên)
+# Terminal 1: backend
 cd backend
 npm run dev
 
-# Terminal 2: giao diện React (lần đầu chạy npm install)
+# Terminal 2: giao diện React
 cd client
-npm install
 npm run dev
 ```
 
-Mở **http://localhost:5173**. Vite tự chuyển `/api`, `/images`, `/uploads` sang Express ở cổng 5000, nên backend phải đang chạy. Bản React đăng nhập riêng với bản cũ (khác cổng nên khác localStorage).
+Mở **http://localhost:5173**. Vite tự chuyển `/api` và `/uploads` (ảnh admin tải lên) sang Express ở cổng 5000, nên backend phải đang chạy. Ảnh có sẵn (logo, sản phẩm, loại hoa) nằm ở `client/public/images`. Sửa xong chạy `npm run build` để cổng 5000 có bản mới.
 
-**Chạy bản React qua Express (một cổng 5000, như khi nộp bài):**
-
-```bash
-cd client
-npm run build      # tạo thư mục client/dist
-cd ../backend
-npm run dev        # thấy dòng "Giao diện: bản React (client/dist)" là đúng
-```
-
-Mở **http://localhost:5000** (quản trị: **/admin/dang-nhap**). Chưa build thì server vẫn phục vụ bản HTML cũ trong `frontend/`. Muốn tạm quay về bản cũ dù đã build: thêm dòng `FRONTEND=old` vào `backend/.env` rồi chạy lại server. Sửa code React xong nhớ chạy lại `npm run build`.
-
-Đường dẫn mới: `/san-pham`, `/san-pham/<slug>`, `/so-sanh`, `/gio-hang`, `/thanh-toan`, `/dat-theo-yeu-cau`, `/don-hang`, `/tai-khoan`, `/bai-viet`, `/dang-nhap`, `/dang-ky`, quản trị ở `/admin`. Link `.html` cũ (ví dụ `/product.html?slug=...`) tự chuyển sang đường dẫn mới.
+Đường dẫn trang: `/san-pham`, `/san-pham/<slug>`, `/so-sanh`, `/gio-hang`, `/thanh-toan`, `/dat-theo-yeu-cau`, `/don-hang`, `/tai-khoan`, `/bai-viet`, `/dang-nhap`, `/dang-ky`, quản trị ở `/admin` (`/admin/dang-nhap`, `/admin/don-hang`, `/admin/san-pham`...). Link `.html` của bản HTML cũ (ví dụ `/product.html?slug=...`) và `/admin/#orders` tự chuyển sang đường dẫn mới.
 
 ---
 
@@ -108,32 +102,35 @@ Mở **http://localhost:5000** (quản trị: **/admin/dang-nhap**). Chưa build
 
 ```
 DATN1/
-├── client/                   ← giao diện ReactJS (Vite), đang chuyển dần từ frontend/
-│   ├── vite.config.js        ← proxy /api, /images, /uploads về localhost:5000
-│   └── src/                  ← App.jsx (danh sách trang), pages/, components/, context/, lib/
-├── backend/
-│   ├── .env.example          ← mẫu cấu hình (copy thành .env)
-│   ├── api-test.http         ← thử API ngay trong VS Code (extension REST Client)
-│   ├── package.json
-│   ├── uploads/              ← ảnh admin tải lên
+├── client/                   ← giao diện ReactJS (Vite + React Router)
+│   ├── package.json          ← npm run dev (cổng 5173) / npm run build (tạo dist/)
+│   ├── vite.config.js        ← proxy /api, /uploads về localhost:5000 khi dev
+│   ├── index.html
+│   ├── public/images/        ← logo, ảnh sản phẩm, ảnh loại hoa
 │   └── src/
-│       ├── server.js         ← điểm khởi động
-│       ├── config/db.js      ← kết nối MongoDB
-│       ├── models/           ← cấu trúc dữ liệu (theo ERD cấp 2)
-│       ├── controllers/      ← xử lý nghiệp vụ
-│       ├── routes/index.js   ← danh sách toàn bộ API
-│       ├── middleware/       ← kiểm tra đăng nhập, phân quyền, xử lý lỗi
-│       ├── utils/helpers.js  ← hàm dùng chung (tạo slug, phân trang...)
-│       └── seed/             ← dữ liệu mẫu + script nạp dữ liệu
-└── frontend/
-    ├── index.html, products.html, product.html, cart.html, checkout.html,
-    │   custom.html (đặt hoa theo yêu cầu), orders.html, account.html, login.html, register.html,
-    │   posts.html, post.html, compare.html
-    ├── css/style.css
-    ├── js/                   ← common.js (dùng chung) + 1 file cho mỗi trang
-    ├── images/               ← logo + ảnh 20 sản phẩm
-    └── admin/                ← trang quản trị (login.html + login.js, index.html, admin.js,
-                                admin-auth.js = phiên admin riêng, admin.css)
+│       ├── App.jsx           ← danh sách trang (React Router)
+│       ├── paths.js          ← đường dẫn các trang + chuyển link .html cũ
+│       ├── pages/            ← mỗi trang một file: Home, Products, ProductDetail, Cart, Checkout,
+│       │                       CustomOrder, Orders, Account, Posts, Login, NotFound...
+│       ├── components/       ← header, footer, thẻ sản phẩm, phân trang, toast...
+│       ├── context/          ← giỏ hàng (số lượng ở header), so sánh sản phẩm
+│       ├── lib/              ← gọi API, phiên đăng nhập, định dạng tiền/ngày
+│       ├── styles/style.css  ← CSS web khách
+│       └── admin/            ← trang quản trị (tải riêng): AdminLayout, AdminLogin, pages/, admin.css
+└── backend/
+    ├── .env.example          ← mẫu cấu hình (copy thành .env)
+    ├── api-test.http         ← thử API ngay trong VS Code (extension REST Client)
+    ├── package.json
+    ├── uploads/              ← ảnh admin tải lên
+    └── src/
+        ├── server.js         ← điểm khởi động
+        ├── config/db.js      ← kết nối MongoDB
+        ├── models/           ← cấu trúc dữ liệu (theo ERD cấp 2)
+        ├── controllers/      ← xử lý nghiệp vụ
+        ├── routes/index.js   ← danh sách toàn bộ API
+        ├── middleware/       ← kiểm tra đăng nhập, phân quyền, xử lý lỗi
+        ├── utils/helpers.js  ← hàm dùng chung (tạo slug, phân trang...)
+        └── seed/             ← dữ liệu mẫu + script nạp dữ liệu
 ```
 
 ### Mô hình dữ liệu (đối chiếu ERD cấp 2)
@@ -173,7 +170,7 @@ DATN1/
 
 Thay cho luồng "Yêu cầu của khách hàng + báo giá" cũ (đã bỏ).
 
-1. Khách vào menu **Đặt hoa theo yêu cầu** (`/custom.html`): chọn 1 kiểu dáng (thẻ loại *Kiểu dáng*: bó, giỏ, bình, hộp, hoa khô; mỗi kiểu có ảnh minh hoạ hiện sẵn, admin đổi ảnh ở mục Loại sản phẩm), chọn loại hoa và số cành (tối đa 8 loại, 150 cành), mô tả thêm (không có bước chọn tông màu riêng: màu bó hoa chính là màu các loại hoa đã chọn, hiện thành chấm màu cạnh từng loại hoa và trong khung *Đơn của bạn*, màu lấy từ bảng `colors`; server tự ghi màu hoa vào `colorTone` của đơn), thông tin giao hàng. Ngày giao sớm nhất là ngày mai.
+1. Khách vào menu **Đặt hoa theo yêu cầu** (`/dat-theo-yeu-cau`): chọn 1 kiểu dáng (thẻ loại *Kiểu dáng*: bó, giỏ, bình, hộp, hoa khô; mỗi kiểu có ảnh minh hoạ hiện sẵn, admin đổi ảnh ở mục Loại sản phẩm), chọn loại hoa và số cành (tối đa 8 loại, 150 cành), mô tả thêm (không có bước chọn tông màu riêng: màu bó hoa chính là màu các loại hoa đã chọn, hiện thành chấm màu cạnh từng loại hoa và trong khung *Đơn của bạn*, màu lấy từ bảng `colors`; server tự ghi màu hoa vào `colorTone` của đơn), thông tin giao hàng. Ngày giao sớm nhất là ngày mai.
 2. Giá hiện ngay: **Tổng = Phí kiểu dáng + Σ (số cành × giá mỗi cành) + Phí ship** (miễn ship từ 500.000đ). Server tính lại từ database khi đặt, không tin giá client gửi, không có phụ thu sau.
 3. Đơn lưu ở collection riêng `customorders`, mã `YC-<ngày><tháng><năm>-<STT>`. Luồng: Chờ xác nhận → Đã xác nhận → Đang cắm hoa → Đang giao → Hoàn thành; huỷ được ở các bước chưa hoàn thành (khách tự huỷ khi còn Chờ xác nhận).
 4. Admin xử lý ở mục **Đơn theo yêu cầu**, có ô *Lời nhắn cho khách* (ví dụ báo đổi loại hoa vì hết hàng). Doanh thu ở trang thống kê cộng cả hai loại đơn.
