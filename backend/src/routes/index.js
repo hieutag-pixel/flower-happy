@@ -55,13 +55,11 @@ router.delete('/categories/:id', isAdmin, categoryCrud.remove);
 
 // ---------- Loại hoa ----------
 const flowerCrud = crud(FlowerType, { defaultSort: { name: 1 } });
-// Màu của loại hoa lấy từ bảng Màu sắc; nhập màu chưa có thì tạo luôn trong bảng Màu sắc
-const ensureColor = async (req, res, next) => {
-  try {
-    if (req.body.color !== undefined) req.body.color = String(req.body.color || '').trim();
-    if (req.body.color) await Color.ensure(req.body.color);
-    next();
-  } catch (e) { next(e); }
+// Màu của loại hoa lấy từ bảng Màu sắc. Ở đây chỉ chuẩn hoá tên màu; màu chưa có được tạo SAU khi lưu loại hoa
+// thành công (models/FlowerType.js), để lưu lỗi thì không sinh màu rác trong bảng Màu sắc.
+const ensureColor = (req, res, next) => {
+  if (req.body.color !== undefined) req.body.color = String(req.body.color || '').trim();
+  next();
 };
 router.get('/flower-types', optionalAuth, flowerCrud.list);
 router.post('/flower-types', isAdmin, ensureColor, flowerCrud.create);

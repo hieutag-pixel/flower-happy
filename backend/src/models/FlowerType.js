@@ -1,5 +1,6 @@
 // Bảng LOẠI HOA (Hoa hồng, Cúc tana, Lavender...)
 const mongoose = require('mongoose');
+const Color = require('./Color');
 
 const flowerTypeSchema = new mongoose.Schema(
   {
@@ -11,5 +12,17 @@ const flowerTypeSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Màu nhập trùng tên màu đã có (khác hoa/thường) thì dùng đúng tên trong bảng Màu sắc: "đỏ" -> "Đỏ"
+flowerTypeSchema.pre('validate', async function () {
+  if (!this.color || !this.isModified('color')) return;
+  const found = await Color.findOne({ name: new RegExp(`^${this.color.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
+  if (found) this.color = found.name;
+});
+
+// Lưu loại hoa thành công rồi mới tạo màu mới (nếu chưa có) trong bảng Màu sắc
+flowerTypeSchema.post('save', async function (doc) {
+  if (doc.color) await Color.ensure(doc.color);
+});
 
 module.exports = mongoose.model('FlowerType', flowerTypeSchema);
