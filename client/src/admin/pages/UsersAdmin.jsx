@@ -1,0 +1,56 @@
+// Người dùng: tìm, lọc vai trò, phân trang, khoá / mở khoá tài khoản khách
+import { useCallback, useEffect, useState } from 'react';
+import Pagination from '../../components/Pagination.jsx';
+import { fmtDate } from '../../lib/format.js';
+import { toast } from '../../lib/toast.js';
+import { adminApi } from '../adminAuth.js';
+import { usePageReady } from '../ui.jsx';
+
+export default function UsersAdmin() {
+  const [q, setQ] = useState('');
+  const [role, setRole] = useState('');
+  const [filters, setFilters] = useState({ q: '', role: '', page: 1 });
+  const [res, setRes] = useState(null);
+  usePageReady(res !== null);
+
+  const load = useCallback(async (f) => {
+    try { setRes(await adminApi(`/admin/users?${new URLSearchParams({ page: f.page, q: f.q, role: f.role })}`)); }
+    catch (e) { toast(e.message, 'err'); setRes((r) => r || { data: [], pagination: null }); }
+  }, []);
+  useEffect(() => { load(filters); }, [filters, load]);
+
+  const toggle = async (u) => {
+    try { const r = await adminApi(`/admin/users/${u._id}/status`, { method: 'PUT', body: {} }); toast(r.message); load(filters); }
+    catch (e) { toast(e.message, 'err'); }
+  };
+
+  return (
+    <>
+      <div className="bar">
+        <input className="grow" placeholder="Tìm tên, email, SĐT" aria-label="Tìm người dùng" value={q} onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && setFilters({ q, role, page: 1 })} />
+        <select aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="">Tất cả vai trò</option><option value="client">Khách hàng</option><option value="admin">Admin</option>
+        </select>
+        <button type="button" className="btn btn-sm" onClick={() => setFilters({ q, role, page: 1 })}>Tìm</button>
+      </div>
+      <div className="panel table-wrap">
+        {res && (
+          <table className="table">
+            <tbody>
+              <tr><th>Họ tên</th><th>Email</th><th>SĐT</th><th>Vai trò</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr>
+              {res.data.map((u) => (
+                <tr key={u._id}>
+                  <td><b>{u.fullName}</b></td><td>{u.email}</td><td>{u.phone || ''}</td><td>{u.role}</td><td>{fmtDate(u.createdAt)}</td>
+                  <td>{u.status ? <span className="status completed">Hoạt động</span> : <span className="status cancelled">Đã khoá</span>}</td>
+                  <td>{u.role !== 'admin' && <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(u)}>{u.status ? 'Khoá' : 'Mở khoá'}</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {res?.pagination && <Pagination page={res.pagination.page} totalPages={res.pagination.totalPages} onGo={(page) => setFilters((f) => ({ ...f, page }))} />}
+    </>
+  );
+}

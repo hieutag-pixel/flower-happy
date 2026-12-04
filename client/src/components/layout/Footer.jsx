@@ -29,7 +29,8 @@ export default function Footer() {
           </div>
         </div>
         <div className="copy">
-          © {new Date().getFullYear()} Flowers Happy – Dự án tốt nghiệp <Link to={PATHS.adminLogin} className="admin-link">Quản trị</Link>
+          © {new Date().getFullYear()} Flowers Happy – Dự án tốt nghiệp {/* Tải lại cả trang: CSS quản trị chỉ nạp ở trang quản trị, không lẫn vào web khách */}
+          <a href={PATHS.adminLogin} className="admin-link">Quản trị</a>
         </div>
       </div>
     </footer>
