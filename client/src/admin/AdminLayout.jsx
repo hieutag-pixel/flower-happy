@@ -26,9 +26,11 @@ const CountsContext = createContext({ refresh: () => {} });
 export const useMenuCounts = () => useContext(CountsContext);
 
 export default function AdminLayout() {
-  useTitle('Quản trị');
   const { token, user } = useAuthStore(adminAuth);
   const location = useLocation();
+  const current = location.pathname.replace(/^\/admin\/?/, '').split('/')[0];
+  const tab = ADMIN_TABS.find((t) => t[0] === current) || ADMIN_TABS[0];
+  useTitle(`${tab[2]} - Quản trị`); // tab trình duyệt ghi tên mục đang mở, VD "Mã giảm giá - Quản trị | Flowers Happy"
   const navigate = useNavigate();
   const [counts, setCounts] = useState({ orders: 0, custom: 0 });
   const titleRef = useRef(null);
@@ -66,8 +68,6 @@ export default function AdminLayout() {
     return <Navigate to={`${ADMIN_LOGIN}?next=${encodeURIComponent(location.pathname)}`} replace />;
   }
 
-  const current = location.pathname.replace(/^\/admin\/?/, '').split('/')[0];
-  const tab = ADMIN_TABS.find((t) => t[0] === current) || ADMIN_TABS[0];
   const onMenu = () => { wantScroll.current = window.matchMedia('(max-width: 800px)').matches; };
 
   return (
