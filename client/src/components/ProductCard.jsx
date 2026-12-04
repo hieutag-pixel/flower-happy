@@ -8,11 +8,12 @@ import { money, priceOf } from '../lib/format.js';
 import { useCustomer, useGoLogin } from '../lib/hooks.js';
 import { PATHS } from '../paths.js';
 
-export function CompareButton({ productId }) {
+// Nút So sánh. className: kiểu nút (thẻ sản phẩm dùng 'compare-btn', trang chi tiết dùng 'btn btn-outline btn-sm')
+export function CompareButton({ productId, className = 'compare-btn' }) {
   const { has, toggle } = useCompare();
   const on = has(productId);
   return (
-    <button type="button" className={on ? 'compare-btn on' : 'compare-btn'} aria-pressed={on} onClick={() => toggle(productId)}>
+    <button type="button" className={on ? `${className} on` : className} aria-pressed={on} onClick={() => toggle(productId)}>
       <Icon name={on ? 'check' : 'plus'} /><span>So sánh</span>
     </button>
   );

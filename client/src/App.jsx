@@ -9,11 +9,11 @@ import Pending from './pages/Pending.jsx';
 import { LoginPage, RegisterPage } from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
 import Products from './pages/Products.jsx';
+import ProductDetail from './pages/ProductDetail.jsx';
+import Compare from './pages/Compare.jsx';
 
 // Trang chưa chuyển sang React: [đường dẫn, tiêu đề, bước dự kiến, trang bản cũ]
 const PENDING = [
-  ['san-pham/:slug', 'Chi tiết sản phẩm', 53, '/products.html'],
-  ['so-sanh', 'So sánh sản phẩm', 53, '/compare.html'],
   ['gio-hang', 'Giỏ hàng', 54, '/cart.html'],
   ['thanh-toan', 'Thanh toán', 54, '/checkout.html'],
   ['dat-theo-yeu-cau', 'Đặt hoa theo yêu cầu', 55, '/custom.html'],
@@ -36,6 +36,8 @@ export default function App() {
           ))}
           <Route index element={<Home />} />
           <Route path="san-pham" element={<Products />} />
+          <Route path="san-pham/:slug" element={<ProductDetail />} />
+          <Route path="so-sanh" element={<Compare />} />
           <Route path="dang-nhap" element={<LoginPage />} />
           <Route path="dang-ky" element={<RegisterPage />} />
           <Route path="*" element={<CatchAll />} />
