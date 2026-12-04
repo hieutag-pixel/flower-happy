@@ -3,6 +3,7 @@
 // hay gửi link cho người khác vẫn giữ nguyên kết quả. Đổi bộ lọc thì thay URL, không thêm lịch sử (như bản cũ).
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import Icon from '../components/Icon.jsx';
 import Pagination from '../components/Pagination.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import { api } from '../lib/api.js';
@@ -20,13 +21,14 @@ const FILTER_KEYS = ['q', 'category', 'style', 'sort', 'minPrice', 'maxPrice', '
 
 // Mỗi mục lọc là một link thật tới URL đã lọc: bấm thường thì lọc tại chỗ,
 // Ctrl/Cmd + bấm thì mở kết quả ở tab mới
-function FilterGroup({ items, value, hrefFor }) {
+function FilterGroup({ items, value, hrefFor, onPick }) {
   const link = (slug, name) => (
     <Link
       key={slug || 'all'}
       to={hrefFor(slug)}
       replace
       preventScrollReset
+      onClick={onPick}
       className={value === slug ? 'active' : ''}
       aria-current={value === slug ? 'true' : undefined}
     >
@@ -50,6 +52,9 @@ export default function Products() {
   const [result, setResult] = useState({ loading: true, items: [], pagination: null, error: '' });
   const [minPrice, setMinPrice] = useState(filters.minPrice);
   const [maxPrice, setMaxPrice] = useState(filters.maxPrice);
+  // Điện thoại: bộ lọc thu vào nút "Lọc" để sản phẩm hiện ngay màn hình đầu. Máy tính luôn hiện (CSS ẩn nút).
+  const [filterOpen, setFilterOpen] = useState(false);
+  const closeFilter = () => setFilterOpen(false);
 
   // Tìm từ khoá mới ở header: về đầu trang như bản cũ (bản cũ tải lại cả trang)
   useEffect(() => { window.scrollTo(0, 0); }, [filters.q]);
@@ -115,26 +120,33 @@ export default function Products() {
     if (Number(minPrice) < 0 || Number(maxPrice) < 0) return toast('Giá không được là số âm', 'err');
     if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) return toast('Giá "Từ" phải nhỏ hơn hoặc bằng giá "Đến"', 'err');
     update({ minPrice, maxPrice });
+    closeFilter();
   };
 
   const cats = categories || [];
   const picked = [filters.category, filters.style].map((s) => cats.find((c) => c.slug === s)).filter(Boolean);
+  const activeCount = [filters.category, filters.style, filters.minPrice || filters.maxPrice].filter(Boolean).length;
   const title = filters.q ? `Kết quả cho "${filters.q}"` : picked.length ? picked.map((c) => c.name).join(' · ') : 'Tất cả sản phẩm';
 
   return (
     <main className="container shop">
-      <aside className="filter-box">
+      <aside className={`filter-box${filterOpen ? ' open' : ''}`}>
+        <button type="button" className="btn btn-outline btn-block filter-toggle" aria-expanded={filterOpen} aria-controls="filterBody" onClick={() => setFilterOpen((o) => !o)}>
+          <Icon name="sliders" />{filterOpen ? 'Đóng bộ lọc' : `Lọc sản phẩm${activeCount ? ` (${activeCount})` : ''}`}
+        </button>
+        <div id="filterBody" className="filter-body">
         {/* Hai nhóm lọc độc lập: chọn "Sinh nhật" rồi chọn "Giỏ hoa" sẽ ra giỏ hoa sinh nhật */}
         <h4 style={{ marginTop: 0 }}>Dịp tặng</h4>
-        <FilterGroup items={cats.filter((c) => c.type === 'occasion')} value={filters.category} hrefFor={hrefFor('category')} />
+        <FilterGroup items={cats.filter((c) => c.type === 'occasion')} value={filters.category} hrefFor={hrefFor('category')} onPick={closeFilter} />
         <h4>Kiểu dáng</h4>
-        <FilterGroup items={cats.filter((c) => c.type === 'style')} value={filters.style} hrefFor={hrefFor('style')} />
+        <FilterGroup items={cats.filter((c) => c.type === 'style')} value={filters.style} hrefFor={hrefFor('style')} onPick={closeFilter} />
         <h4>Khoảng giá</h4>
         <div className="row" style={{ gap: 8 }}>
           <input type="number" placeholder="Từ" min="0" step="50000" aria-label="Giá từ" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
           <input type="number" placeholder="Đến" min="0" step="50000" aria-label="Giá đến" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
         </div>
         <button type="button" className="btn btn-sm btn-block" style={{ marginTop: 10 }} onClick={applyPrice}>Áp dụng</button>
+        </div>
       </aside>
       <section>
         <div className="toolbar">

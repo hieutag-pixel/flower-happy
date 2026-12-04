@@ -125,6 +125,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .filter-box h4 { margin-top: 12px; font-size: 16px; }
 .filter-box a { display: block; padding: 4px 0; color: var(--muted); }
 .filter-box a.active, .filter-box a:hover { color: var(--brown); font-weight: 600; }
+.filter-toggle { display: none; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 12px; }
 .toolbar select { width: auto; }
 .pagination { display: flex; justify-content: center; gap: 6px; margin-top: 28px; }
@@ -271,6 +272,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .nav-search { display: block; position: relative; margin-top: 8px; }
   .hero .container, .detail, .two-col, .shop { grid-template-columns: 1fr; }
   .filter-box { position: static; }
+  /* Bộ lọc thu vào nút "Lọc sản phẩm", bấm mới mở */
+  .filter-toggle { display: inline-flex; }
+  .filter-box:not(.open) { padding: 0; border: 0; background: none; }
+  .filter-box:not(.open) .filter-body { display: none; }
+  .filter-box.open .filter-toggle { margin-bottom: 14px; }
+  .filter-box a { padding: 10px 0; } /* vùng chạm cao hơn trên điện thoại */
   .grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
   .perks { grid-template-columns: 1fr 1fr; }
   .footer .cols { grid-template-columns: 1fr; }
