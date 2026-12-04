@@ -168,6 +168,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .vouchers { margin-bottom: 12px; }
 .vouchers-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 6px; }
 .vouchers-title span { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+/* Chữ "Vuốt ngang" chỉ hợp với màn hình cảm ứng: máy tính dùng chuột thì ẩn (dải mã vẫn có thanh cuộn) */
+@media (hover: hover) and (pointer: fine) { .vouchers-title span { display: none; } }
 /* Dải mã giảm giá cuộn ngang, mỗi mã một thẻ nhỏ */
 .voucher-scroll { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; overscroll-behavior-x: contain; }
 .voucher-scroll::-webkit-scrollbar { height: 6px; }

@@ -26,6 +26,10 @@ export default function Dashboard() {
 
   const s = data?.summary;
   const max = data ? Math.max(...data.revenue.map((r) => r.revenue), 1) : 1;
+  // Nhãn cột: ngày "2026-11-29" -> "29/11", tháng "2026-11" -> "11/2026", năm giữ nguyên. Ô gợi ý ghi đủ ngày/tháng/năm.
+  const parts = (id) => id.split('-').reverse();
+  const shortLabel = (id) => (id.length === 10 ? parts(id).slice(0, 2).join('/') : parts(id).join('/'));
+  const fullLabel = (id) => parts(id).join('/');
   return (
     <>
       <div className="bar">
@@ -53,9 +57,9 @@ export default function Dashboard() {
               {data.revenue.length ? (
                 <div className="chart">
                   {data.revenue.map((r) => (
-                    <div className="col" key={r._id} title={`${r._id}: ${money(r.revenue)} (${r.orders} đơn) – đơn chính ${money(r.shopRevenue)}, theo yêu cầu ${money(r.customRevenue)}`}>
+                    <div className="col" key={r._id} title={`${fullLabel(r._id)}: ${money(r.revenue)} (${r.orders} đơn) – đơn chính ${money(r.shopRevenue)}, theo yêu cầu ${money(r.customRevenue)}`}>
                       <div className="fill" style={{ height: `${(r.revenue / max) * 100}%` }} />
-                      <div className="lbl">{r._id.slice(data.range.period === 'day' ? 5 : 0)}</div>
+                      <div className="lbl">{shortLabel(r._id)}</div>
                     </div>
                   ))}
                 </div>
