@@ -69,6 +69,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .user-trigger { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; }
 .user-trigger > .ico:last-child { /* chỉ mũi tên, không trúng icon người */  width: 16px; height: 16px; color: var(--muted); }
 .user-name { transition: color .2s; }
+.nav-search { display: none; } /* ô tìm kiếm trong menu, chỉ hiện ở màn hình nhỏ (xem @media 800px) */
 .user-menu { position: relative; }
 .user-menu .dropdown { position: absolute; right: 0; top: 130%; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); min-width: 190px; padding: 6px; display: none; }
 .user-menu:hover .dropdown, .user-menu:focus-within .dropdown { display: block; }
@@ -399,7 +400,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 @media (max-width: 480px) { .seg { display: flex; } .seg button { flex: 1; padding: 8px 6px; font-size: 13px; } }
 
 /* Ô tìm kiếm trong menu điện thoại (ẩn trên màn hình lớn) */
-.nav-search { display: none; }
 .nav-search input { border-radius: 999px; padding-right: 44px; }
 .nav-search button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--muted); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
 
