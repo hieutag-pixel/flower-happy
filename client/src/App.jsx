@@ -14,12 +14,12 @@ import Compare from './pages/Compare.jsx';
 import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
 import CustomOrder from './pages/CustomOrder.jsx';
+import Orders from './pages/Orders.jsx';
+import Account from './pages/Account.jsx';
 import RequireCustomer from './components/RequireCustomer.jsx';
 
 // Trang chưa chuyển sang React: [đường dẫn, tiêu đề, bước dự kiến, trang bản cũ]
 const PENDING = [
-  ['don-hang', 'Đơn hàng của tôi', 56, '/orders.html'],
-  ['tai-khoan', 'Tài khoản', 56, '/account.html'],
   ['bai-viet', 'Bài viết', 57, '/posts.html'],
   ['bai-viet/:slug', 'Bài viết', 57, '/posts.html'],
 ];
@@ -40,6 +40,8 @@ export default function App() {
           <Route path="san-pham/:slug" element={<ProductDetail />} />
           <Route path="so-sanh" element={<Compare />} />
           <Route path="gio-hang" element={<RequireCustomer><Cart /></RequireCustomer>} />
+          <Route path="don-hang" element={<RequireCustomer><Orders /></RequireCustomer>} />
+          <Route path="tai-khoan" element={<RequireCustomer><Account /></RequireCustomer>} />
           <Route path="dat-theo-yeu-cau" element={<CustomOrder />} />
           <Route path="thanh-toan" element={<RequireCustomer><Checkout /></RequireCustomer>} />
           <Route path="dang-nhap" element={<LoginPage />} />
