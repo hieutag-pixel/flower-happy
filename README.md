@@ -89,6 +89,17 @@ npm run dev
 
 Mở **http://localhost:5173**. Vite tự chuyển `/api`, `/images`, `/uploads` sang Express ở cổng 5000, nên backend phải đang chạy. Bản React đăng nhập riêng với bản cũ (khác cổng nên khác localStorage).
 
+**Chạy bản React qua Express (một cổng 5000, như khi nộp bài):**
+
+```bash
+cd client
+npm run build      # tạo thư mục client/dist
+cd ../backend
+npm run dev        # thấy dòng "Giao diện: bản React (client/dist)" là đúng
+```
+
+Mở **http://localhost:5000** (quản trị: **/admin/dang-nhap**). Chưa build thì server vẫn phục vụ bản HTML cũ trong `frontend/`. Muốn tạm quay về bản cũ dù đã build: thêm dòng `FRONTEND=old` vào `backend/.env` rồi chạy lại server. Sửa code React xong nhớ chạy lại `npm run build`.
+
 Đường dẫn mới: `/san-pham`, `/san-pham/<slug>`, `/so-sanh`, `/gio-hang`, `/thanh-toan`, `/dat-theo-yeu-cau`, `/don-hang`, `/tai-khoan`, `/bai-viet`, `/dang-nhap`, `/dang-ky`, quản trị ở `/admin`. Link `.html` cũ (ví dụ `/product.html?slug=...`) tự chuyển sang đường dẫn mới.
 
 ---
