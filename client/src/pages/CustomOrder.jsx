@@ -11,6 +11,7 @@ import { api } from '../lib/api.js';
 import { money } from '../lib/format.js';
 import { useCustomer, useGoLogin, useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
+import { viMessage } from '../lib/formMessage.js';
 import { PATHS } from '../paths.js';
 
 // Khách chưa đăng nhập vẫn chọn thử để xem giá. Bấm gửi / Đăng nhập thì lưu lựa chọn tạm vào trình duyệt,
@@ -149,7 +150,7 @@ export default function CustomOrder() {
     if (!c.lines.length) { toast('Vui lòng chọn ít nhất một loại hoa', 'err'); flowersRef.current?.scrollIntoView({ block: 'center' }); return; }
     const form = formRef.current;
     const bad = [...form.querySelectorAll('[required]')].find((i) => !i.checkValidity());
-    if (bad) { toast(bad.validationMessage || 'Vui lòng nhập đủ thông tin giao hàng', 'err'); bad.focus(); return; }
+    if (bad) { toast(viMessage(bad), 'err'); bad.focus(); return; }
     const f = new FormData(form);
     const body = {
       style,

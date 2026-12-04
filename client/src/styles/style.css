@@ -414,3 +414,17 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 
 /* iPhone tự phóng to khi bấm vào ô nhập chữ nhỏ hơn 16px */
 @media (max-width: 800px) { input, select, textarea { font-size: 16px; } }
+
+/* Màn hình cảm ứng: vùng chạm tối thiểu 44px (nút nhỏ, nút số cành, sao đánh giá...).
+   Máy tính dùng chuột (pointer: fine) giữ nguyên cỡ cũ. */
+@media (pointer: coarse) {
+  .btn-sm, .card .compare-btn, .seg button { min-height: 44px; }
+  .stem-ctrl button { width: 40px; height: 44px; }
+  .flower-row .stem-ctrl button { width: 36px; height: 44px; }
+  .qty button { width: 44px; }
+  .qty input { min-height: 44px; }
+  .star-pick label { padding: 9px; }
+  .compare-bar .compare-clear { width: 36px; height: 36px; position: relative; }
+  .compare-bar .compare-clear::after { content: ''; position: absolute; inset: -4px; }
+  .adjust-line a { display: inline-block; padding: 12px 0; }
+}
