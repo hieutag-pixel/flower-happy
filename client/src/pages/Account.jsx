@@ -99,14 +99,11 @@ function Addresses() {
       <form onSubmit={add} style={{ marginTop: 16, borderTop: '1px dashed var(--line)', paddingTop: 16 }}>
         <h4>Thêm địa chỉ</h4>
         <div className="row">
-          <div className="field"><label htmlFor="ad-name">Người nhận</label><input id="ad-name" name="receiverName" required /></div>
-          <div className="field"><label htmlFor="ad-phone">SĐT</label><input id="ad-phone" name="receiverPhone" type="tel" required /></div>
+          <div className="field"><label htmlFor="ad-name">Người nhận</label><input id="ad-name" name="receiverName" required autoComplete="name" /></div>
+          <div className="field"><label htmlFor="ad-phone">SĐT</label><input id="ad-phone" name="receiverPhone" type="tel" required pattern="0[0-9]{9}" inputMode="tel" autoComplete="tel" title="10 số, bắt đầu bằng 0" /></div>
         </div>
-        <div className="row">
-          <div className="field"><label htmlFor="ad-prov">Tỉnh/Thành phố</label><input id="ad-prov" name="province" required /></div>
-          <div className="field"><label htmlFor="ad-ward">Phường/Xã</label><input id="ad-ward" name="ward" required /></div>
-        </div>
-        <div className="field"><label htmlFor="ad-detail">Địa chỉ chi tiết</label><input id="ad-detail" name="detail" required /></div>
+        {/* Một ô địa chỉ như trang thanh toán; địa chỉ cũ có Tỉnh/Phường vẫn hiện đủ ở danh sách trên */}
+        <div className="field"><label htmlFor="ad-detail">Địa chỉ giao hàng</label><input id="ad-detail" name="detail" required autoComplete="street-address" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố" /></div>
         <label style={{ fontWeight: 400 }}><input type="checkbox" name="isDefault" style={{ width: 'auto' }} /> Đặt làm mặc định</label>
         <button className="btn btn-sm" style={{ marginTop: 10 }}>Thêm địa chỉ</button>
       </form>
