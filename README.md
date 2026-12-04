@@ -70,12 +70,36 @@ Mã cấp riêng theo tài khoản (số lượt giới hạn): `AN30K` (khach@)
 | `EADDRINUSE :5000` | Đã có server khác chạy cổng 5000 → tắt terminal cũ hoặc đổi `PORT` trong `.env` |
 | Trang web trống, báo "Không tải được dữ liệu" | Chưa chạy `npm run seed` hoặc server đang tắt |
 
+### Giao diện ReactJS (đang chuyển dần, thư mục `client/`)
+
+Giao diện đang được viết lại bằng **Vite + React + React Router** trong `client/`. Backend và mọi API `/api/*` giữ nguyên. Trong lúc chuyển, bản cũ ở `frontend/` vẫn chạy như trước tại http://localhost:5000.
+
+Mở **hai terminal**:
+
+```bash
+# Terminal 1: backend (như trên)
+cd backend
+npm run dev
+
+# Terminal 2: giao diện React (lần đầu chạy npm install)
+cd client
+npm install
+npm run dev
+```
+
+Mở **http://localhost:5173**. Vite tự chuyển `/api`, `/images`, `/uploads` sang Express ở cổng 5000, nên backend phải đang chạy. Bản React đăng nhập riêng với bản cũ (khác cổng nên khác localStorage).
+
+Đường dẫn mới: `/san-pham`, `/san-pham/<slug>`, `/so-sanh`, `/gio-hang`, `/thanh-toan`, `/dat-theo-yeu-cau`, `/don-hang`, `/tai-khoan`, `/bai-viet`, `/dang-nhap`, `/dang-ky`, quản trị ở `/admin`. Link `.html` cũ (ví dụ `/product.html?slug=...`) tự chuyển sang đường dẫn mới.
+
 ---
 
 ## 3. Cấu trúc thư mục
 
 ```
 DATN1/
+├── client/                   ← giao diện ReactJS (Vite), đang chuyển dần từ frontend/
+│   ├── vite.config.js        ← proxy /api, /images, /uploads về localhost:5000
+│   └── src/                  ← App.jsx (danh sách trang), pages/, components/, context/, lib/
 ├── backend/
 │   ├── .env.example          ← mẫu cấu hình (copy thành .env)
 │   ├── api-test.http         ← thử API ngay trong VS Code (extension REST Client)
