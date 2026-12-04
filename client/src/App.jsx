@@ -1,6 +1,5 @@
 // Danh sách trang của web. Web khách nằm trong SiteLayout (header/footer);
 // trang quản trị /admin là một nhánh riêng, có phiên đăng nhập riêng (fh_admin_token).
-import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import SiteLayout from './components/layout/SiteLayout.jsx';
 import RequireCustomer from './components/RequireCustomer.jsx';
@@ -15,12 +14,10 @@ import Home from './pages/Home.jsx';
 import { LoginPage, RegisterPage } from './pages/Login.jsx';
 import CatchAll from './pages/NotFound.jsx';
 import Orders from './pages/Orders.jsx';
+import Pending from './pages/Pending.jsx';
 import { PostDetail, PostList } from './pages/Posts.jsx';
 import ProductDetail from './pages/ProductDetail.jsx';
 import Products from './pages/Products.jsx';
-
-// Trang quản trị tải riêng: khách không phải tải code và CSS của quản trị
-const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
 
 const mine = (page) => <RequireCustomer>{page}</RequireCustomer>; // trang cần đăng nhập khách
 
@@ -30,7 +27,7 @@ export default function App() {
       <ScrollToTop />
       <ToastHost />
       <Routes>
-        <Route path="/admin/*" element={<Suspense fallback={null}><AdminApp /></Suspense>} />
+        <Route path="/admin/*" element={<Pending title="Quản trị" step={58} oldPath="/admin/login.html" />} />
         <Route element={<SiteLayout />}>
           <Route index element={<Home />} />
           <Route path="san-pham" element={<Products />} />
