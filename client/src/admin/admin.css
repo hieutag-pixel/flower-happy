@@ -90,3 +90,28 @@ body.admin #root, body.admin-login #root { display: contents; }
   dialog .table td { white-space: normal !important; padding: 6px; }
   dialog .table td img { width: 40px; height: 46px; }
 }
+
+/* ===== Menu quản trị trên điện thoại: thanh trên cùng gọn + nút Menu (bước 82) ===== */
+.side-top { display: contents; }
+.side-current, .side-toggle { display: none; }
+@media (max-width: 900px) {
+  .sidebar { position: sticky; top: 0; z-index: 30; padding: 8px 12px; }
+  .side-top { display: flex; align-items: center; gap: 10px; }
+  .side-logo img { width: 64px; margin: 0; padding: 3px; border-radius: 10px; }
+  .side-current { display: block; flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; background: none; color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; font: inherit; cursor: pointer; }
+  .side-toggle .ico { width: 20px; height: 20px; }
+  .side-toggle .menu-count { margin-left: 2px; background: var(--gold); }
+  .sidebar:not(.open) #menu, .sidebar:not(.open) .side-foot { display: none; }
+  .sidebar.open { max-height: 100vh; overflow-y: auto; }
+  .sidebar.open #menu { margin-top: 10px; }
+  #menu a, .side-foot > * { min-height: 44px; }
+}
+
+/* Vùng chạm tối thiểu 44px cho nút và ô lọc trên điện thoại */
+@media (pointer: coarse), (max-width: 800px) {
+  .admin .btn-sm, .admin .bar select, .admin .bar input, .admin .bar .btn { min-height: 44px; }
+}
+
+/* Bảng trống: câu báo nằm giữa */
+.empty-row { text-align: center; padding: 24px !important; }

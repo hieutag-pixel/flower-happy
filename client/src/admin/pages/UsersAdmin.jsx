@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Pagination from '../../components/Pagination.jsx';
 import { fmtDate } from '../../lib/format.js';
 import { toast } from '../../lib/toast.js';
+import { confirmDialog } from '../../lib/dialog.js';
 import { adminApi } from '../adminAuth.js';
 import { usePageReady } from '../ui.jsx';
 
@@ -20,6 +21,10 @@ export default function UsersAdmin() {
   useEffect(() => { load(filters); }, [filters, load]);
 
   const toggle = async (u) => {
+    const ok = await confirmDialog(u.status
+      ? { title: 'Khoá tài khoản', message: `Khoá tài khoản ${u.fullName} (${u.email})? Người này sẽ không đăng nhập được nữa.`, okText: 'Khoá', danger: true }
+      : { title: 'Mở khoá tài khoản', message: `Mở khoá tài khoản ${u.fullName} (${u.email})?`, okText: 'Mở khoá' });
+    if (!ok) return;
     try { const r = await adminApi(`/admin/users/${u._id}/status`, { method: 'PUT', body: {} }); toast(r.message); load(filters); }
     catch (e) { toast(e.message, 'err'); }
   };
@@ -39,11 +44,16 @@ export default function UsersAdmin() {
           <table className="table">
             <tbody>
               <tr><th>Họ tên</th><th>Email</th><th>SĐT</th><th>Vai trò</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr>
+              {!res.data.length && (
+                <tr><td colSpan={7} className="muted empty-row">
+                  {filters.q || filters.role ? 'Không tìm thấy người dùng phù hợp.' : 'Chưa có người dùng'}
+                </td></tr>
+              )}
               {res.data.map((u) => (
                 <tr key={u._id}>
                   <td><b>{u.fullName}</b></td><td>{u.email}</td><td>{u.phone || ''}</td><td>{u.role}</td><td>{fmtDate(u.createdAt)}</td>
                   <td>{u.status ? <span className="status completed">Hoạt động</span> : <span className="status cancelled">Đã khoá</span>}</td>
-                  <td>{u.role !== 'admin' && <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(u)}>{u.status ? 'Khoá' : 'Mở khoá'}</button>}</td>
+                  <td>{u.role !== 'admin' && <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(u)} aria-label={`${u.status ? 'Khoá' : 'Mở khoá'} tài khoản ${u.fullName}`}>{u.status ? 'Khoá' : 'Mở khoá'}</button>}</td>
                 </tr>
               ))}
             </tbody>

@@ -43,6 +43,7 @@ function Vouchers({ list, applied, onUse }) {
                     <div className="voucher-info">
                       <div className="voucher-code"><b>{v.code}</b>{v.personal && <span className="variant custom">Riêng bạn</span>}</div>
                       <div className="voucher-desc">{voucherText(v)}</div>
+                      {v.description && <div className="composition">{v.description}</div>}
                       <div className="composition">Còn {v.remaining} lượt · HSD {fmtDate(v.endDate)}</div>
                       {!v.eligible && <div className="composition need">Mua thêm {money(v.missing)}</div>}
                     </div>

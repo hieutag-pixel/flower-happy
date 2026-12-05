@@ -5,8 +5,11 @@ module.exports = (Model, options = {}) => {
   const { searchField = 'name', slugFrom = null, publicFilter = { status: true }, defaultSort = { createdAt: -1 } } = options;
 
   const withSlug = async (data, excludeId) => {
-    if (!slugFrom || !data[slugFrom]) return data;
-    const base = slugify(data[slugFrom]);
+    if (!slugFrom || !String(data[slugFrom] || '').trim()) return data;
+    // Bỏ thẻ HTML trước khi tạo đường dẫn ("<b>đậm</b>" không thành "bdamb"), bỏ gạch thừa ở hai đầu,
+    // giới hạn 80 ký tự; tên chỉ có ký hiệu ("!!! ???") thì dùng đường dẫn mặc định
+    const base = slugify(String(data[slugFrom]).replace(/<[^>]*>/g, ' '))
+      .replace(/-+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '') || (options.slugFallback || 'muc');
     let slug = base;
     let i = 1;
     // eslint-disable-next-line no-await-in-loop

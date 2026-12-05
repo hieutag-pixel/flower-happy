@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
 const categorySchema = new mongoose.Schema(
   {
     name: { type: String, required: [true, 'Thiếu tên thẻ'], trim: true }, // tên thẻ
-    slug: { type: String, required: true, unique: true },
+    slug: { type: String, required: [true, 'Thiếu tên thẻ'], unique: true },
     // loại thẻ: occasion = Dịp tặng (Sinh nhật, Tình yêu...), style = Kiểu dáng (Bó, Giỏ, Bình...)
     type: { type: String, enum: ['occasion', 'style'], default: 'occasion' },
     // Phí kiểu dáng (giấy gói, giỏ, bình, hộp...) - chỉ dùng cho thẻ Kiểu dáng ở trang "Đặt hoa theo yêu cầu"
@@ -16,5 +16,14 @@ const categorySchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Không cho hai thẻ cùng nhóm (dịp tặng / kiểu dáng) trùng tên, không phân biệt hoa/thường và khoảng trắng thừa
+const nameRegex = (n) => new RegExp(`^\\s*${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'i');
+categorySchema.pre('validate', async function () {
+  if (!this.name || !(this.isModified('name') || this.isModified('type'))) return;
+  this.name = this.name.trim();
+  const dup = await this.constructor.findOne({ name: nameRegex(this.name), type: this.type, _id: { $ne: this._id } });
+  if (dup) this.invalidate('name', `${this.type === 'style' ? 'Kiểu dáng' : 'Dịp tặng'} "${dup.name}" đã có`);
+});
 
 module.exports = mongoose.model('Category', categorySchema);

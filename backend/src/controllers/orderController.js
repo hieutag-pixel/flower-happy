@@ -249,21 +249,27 @@ const FLOW = {
   cancelled: [],
 };
 
+const STATUS_VI = {
+  pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', shipping: 'Đang giao', completed: 'Hoàn thành', cancelled: 'Đã huỷ',
+};
+
 // PUT /api/orders/:id/status  { status, cancelReason, paymentStatus }
 exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
   if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
   const { status, cancelReason, paymentStatus, refundStatus } = req.body;
   const wasCancelled = order.status === 'cancelled';
+  if (paymentStatus && !['unpaid', 'paid'].includes(paymentStatus)) throw new AppError('Trạng thái thanh toán không hợp lệ');
 
   // Đơn đã huỷ thì không sửa trạng thái thanh toán nữa (chỉ còn đánh dấu hoàn tiền)
   if (!wasCancelled && ['unpaid', 'paid'].includes(paymentStatus)) order.paymentStatus = paymentStatus;
   if (status && status !== order.status) {
+    if (!STATUS_VI[status]) throw new AppError('Trạng thái đơn không hợp lệ');
     if (!FLOW[order.status].includes(status))
-      throw new AppError(`Không thể chuyển từ "${order.status}" sang "${status}"`);
+      throw new AppError(`Không thể chuyển từ "${STATUS_VI[order.status]}" sang "${STATUS_VI[status]}"`);
     order.status = status;
     if (status === 'cancelled') {
-      order.cancelReason = cancelReason || 'Cửa hàng huỷ';
+      order.cancelReason = String(cancelReason || '').trim() || 'Cửa hàng huỷ';
       await restock(order);
     }
   }

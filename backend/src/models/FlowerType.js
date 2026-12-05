@@ -21,6 +21,13 @@ const flowerTypeSchema = new mongoose.Schema(
 // Màu nhập trùng tên màu đã có (khác hoa/thường) thì dùng đúng tên trong bảng Màu sắc: "đỏ" -> "Đỏ"
 flowerTypeSchema.pre('validate', async function () {
   if (!this.color || !this.isModified('color')) return;
+  // Lỡ gửi mã (_id) của màu thay cho tên màu: đổi sang tên màu, không sinh màu tên là chuỗi mã
+  if (/^[a-f0-9]{24}$/i.test(String(this.color).trim())) {
+    const byId = await Color.findById(String(this.color).trim());
+    if (!byId) { this.invalidate('color', 'Màu sắc không hợp lệ'); return; }
+    this.color = byId.name;
+    return;
+  }
   const found = await Color.findOne({ name: new RegExp(`^${this.color.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
   if (found) this.color = found.name;
 });

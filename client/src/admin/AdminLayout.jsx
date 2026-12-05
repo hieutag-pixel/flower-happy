@@ -36,6 +36,10 @@ export default function AdminLayout() {
   const [counts, setCounts] = useState({ orders: 0, custom: 0 });
   const titleRef = useRef(null);
   const wantScroll = useRef(false);
+  // Điện thoại/máy tính bảng: menu thu vào nút "Menu" trên thanh trên cùng, bấm mới mở
+  // (trước đây menu dài khoảng 750px chiếm gần hết màn hình đầu, nội dung bị đẩy xuống dưới)
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
   useEffect(() => {
     document.body.classList.add('admin');
@@ -69,12 +73,21 @@ export default function AdminLayout() {
     return <Navigate to={`${ADMIN_LOGIN}?next=${encodeURIComponent(location.pathname)}`} replace />;
   }
 
-  const onMenu = () => { wantScroll.current = window.matchMedia('(max-width: 800px)').matches; };
+  const onMenu = () => setMenuOpen(false);
+  const pending = counts.orders + counts.custom;
 
   return (
     <CountsContext.Provider value={countsCtx}>
-      <aside className="sidebar">
-        <a href="/" className="side-logo"><img src="/images/logo-sm.png" alt="Flowers Happy" /></a>
+      <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
+        <div className="side-top">
+          <a href="/" className="side-logo"><img src="/images/logo-sm.png" alt="Flowers Happy - về trang web" /></a>
+          <span className="side-current">{tab[2]}</span>
+          <button type="button" className="side-toggle" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen((o) => !o)}>
+            <Icon name={menuOpen ? 'close' : 'menu'} />
+            <span>{menuOpen ? 'Đóng' : 'Menu'}</span>
+            {!menuOpen && pending > 0 && <span className="menu-count" aria-label={`${pending} đơn chờ xác nhận`}>{pending}</span>}
+          </button>
+        </div>
         <nav id="menu">
           {ADMIN_TABS.map(([path, , label, , icon]) => (
             <NavLink key={path || "home"} to={`/admin/${path}`} end={!path} className={({ isActive }) => (isActive ? 'active' : '')} onClick={onMenu}>

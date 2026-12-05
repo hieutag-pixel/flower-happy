@@ -46,14 +46,17 @@ const productSchema = new mongoose.Schema(
     slug: { type: String, required: true, unique: true },
     categories: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
     description: { type: String, default: '' },
-    originalPrice: { type: Number, required: [true, 'Thiếu giá gốc'], min: [1000, 'Giá gốc tối thiểu 1.000đ'] }, // giá gốc
+    originalPrice: { type: Number, required: [true, 'Thiếu giá gốc'], min: [1000, 'Giá gốc tối thiểu 1.000đ'], max: [1000000000, 'Giá gốc tối đa 1.000.000.000đ'] }, // giá gốc
     salePrice: { // giá khuyến mãi (null = không giảm), phải thấp hơn giá gốc
       type: Number,
       min: [1000, 'Giá khuyến mãi tối thiểu 1.000đ'],
       default: null,
       validate: { validator(v) { return v == null || v < this.originalPrice; }, message: 'Giá khuyến mãi phải thấp hơn giá gốc' },
     },
-    stock: { type: Number, default: 0, min: [0, 'Tồn kho không được âm'] }, // tồn kho
+    stock: { // tồn kho
+      type: Number, default: 0, min: [0, 'Tồn kho không được âm'],
+      validate: { validator: Number.isInteger, message: 'Tồn kho phải là số nguyên' },
+    },
     sold: { type: Number, default: 0 }, // đã bán (phục vụ thống kê bán chạy)
     thumbnail: { type: String }, // ảnh đại diện
     images: [imageSchema],

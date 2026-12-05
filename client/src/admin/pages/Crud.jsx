@@ -9,6 +9,9 @@ import { confirmDialog } from '../../lib/dialog.js';
 import { adminApi } from '../adminAuth.js';
 import { Modal, usePageReady } from '../ui.jsx';
 
+// Tên hiển thị của một dòng, dùng cho nhãn nút và câu hỏi xác nhận
+const rowLabel = (r) => r.name || r.title || r.code || '';
+
 export default function Crud({ endpoint, columns, Form, toBody, canDelete = true, searchPlaceholder = 'Tìm kiếm' }) {
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState({ q: '', page: 1 });
@@ -32,7 +35,9 @@ export default function Crud({ endpoint, columns, Form, toBody, canDelete = true
     },
   });
   const remove = async (row) => {
-    if (!(await confirmDialog({ title: 'Xoá', message: 'Bạn chắc chắn muốn xoá mục này?', okText: 'Xoá', danger: true }))) return;
+    const hard = endpoint === '/posts'; // bài viết xoá hẳn, các mục khác chỉ ẩn
+    const msg = `Xoá "${rowLabel(row)}"? ${hard ? 'Bài viết bị xoá hẳn, không khôi phục được.' : 'Mục này sẽ bị ẩn khỏi trang khách.'}`;
+    if (!(await confirmDialog({ title: 'Xoá', message: msg, okText: 'Xoá', danger: true }))) return;
     try { const r = await adminApi(`${endpoint}/${row._id}`, { method: 'DELETE' }); toast(r.message); load(filters); }
     catch (e) { toast(e.message, 'err'); }
   };
@@ -54,11 +59,17 @@ export default function Crud({ endpoint, columns, Form, toBody, canDelete = true
                 <tr key={r._id}>
                   {columns.map(([, cell], i) => <td key={i}>{cell(r)}</td>)}
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={() => open(r)}>Sửa</button>{' '}
-                    {canDelete && <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(r)}>Xoá</button>}
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => open(r)} aria-label={`Sửa ${rowLabel(r)}`}>Sửa</button>{' '}
+                    {canDelete && <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(r)} aria-label={`Xoá ${rowLabel(r)}`}>Xoá</button>}
                   </td>
                 </tr>
-              )) : <tr><td className="muted">Chưa có dữ liệu</td></tr>}
+              )) : (
+                <tr><td colSpan={columns.length + 1} className="muted empty-row">
+                  {filters.q
+                    ? <>Không tìm thấy kết quả cho "<b>{filters.q}</b>". <button type="button" className="link" onClick={() => { setQ(''); setFilters({ q: '', page: 1 }); }}>Xoá tìm kiếm</button></>
+                    : 'Chưa có dữ liệu'}
+                </td></tr>
+              )}
             </tbody>
           </table>
         )}

@@ -32,6 +32,7 @@ export const toDateInput = (d) => (d ? new Date(d).toISOString().slice(0, 10) : 
 export function Modal({ modal, onClose }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false); // chặn bấm Lưu hai lần liền: state busy cập nhật chậm hơn một nhịp
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -42,12 +43,14 @@ export function Modal({ modal, onClose }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!modal?.onSubmit) { onClose(); return; }
-    if (!validateForm(e.currentTarget)) return;
+    if (sending.current || !validateForm(e.currentTarget)) return;
+    sending.current = true;
     setBusy(true);
     try {
       await modal.onSubmit(new FormData(e.currentTarget));
       onClose();
     } catch (err) { toast(err.message, 'err'); }
+    sending.current = false;
     setBusy(false);
   };
 
@@ -58,7 +61,7 @@ export function Modal({ modal, onClose }) {
         <div>{modal?.body}</div>
         <div className="modal-actions">
           <button type="button" className="btn btn-outline" onClick={onClose}>Đóng</button>
-          {modal?.onSubmit && <button className="btn" disabled={busy}>{modal.submitText || 'Lưu'}</button>}
+          {modal?.onSubmit && <button className="btn" disabled={busy}>{busy ? 'Đang lưu...' : modal.submitText || 'Lưu'}</button>}
         </div>
       </form>
     </dialog>

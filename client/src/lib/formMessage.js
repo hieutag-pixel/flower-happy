@@ -19,6 +19,8 @@ export function viMessage(el) {
     return /^nhập\s/i.test(name) ? `Vui lòng ${name}` : `Vui lòng nhập ${name || 'đủ thông tin'}`;
   }
   if (v.patternMismatch) return el.title ? `${name ? cap(name) : 'Giá trị'}: ${el.title}` : 'Giá trị chưa đúng định dạng';
+  if (v.badInput) return `${name ? cap(name) : 'Ô này'} phải là số`;
+  if (v.stepMismatch) return `${name ? cap(name) : 'Ô này'} phải là số nguyên`;
   if (v.rangeUnderflow) return el.type === 'date' ? `Ngày sớm nhất có thể chọn là ${fmtDate(el.min)}` : `Giá trị nhỏ nhất là ${el.min}`;
   if (v.rangeOverflow) return el.type === 'date' ? `Ngày muộn nhất có thể chọn là ${fmtDate(el.max)}` : `Giá trị lớn nhất là ${el.max}`;
   if (v.typeMismatch) return el.type === 'email' ? 'Email chưa đúng định dạng' : 'Giá trị chưa hợp lệ';

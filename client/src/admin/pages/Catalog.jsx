@@ -194,7 +194,7 @@ function DiscountForm({ row: r }) {
         <Field label="Loại giảm" id="dc-type">
           <select id="dc-type" name="type" defaultValue={r.type === 'fixed' ? 'fixed' : 'percentage'}><option value="percentage">Theo %</option><option value="fixed">Số tiền cố định</option></select>
         </Field>
-        <Field label="Giá trị giảm *" name="value" type="number" min="0" required defaultValue={r.value ?? ''} />
+        <Field label="Giá trị giảm *" name="value" type="number" min="1" required defaultValue={r.value ?? ''} />
       </div>
       <div className="row">
         <Field label="Giảm tối đa (cho loại %)" name="maxDiscount" type="number" min="0" defaultValue={r.maxDiscount ?? ''} />
@@ -208,6 +208,7 @@ function DiscountForm({ row: r }) {
         <Field label="Số lượt tối đa (cả cửa hàng)" name="maxUsage" type="number" min="1" defaultValue={r.maxUsage ?? 100} />
         <Field label="Mỗi tài khoản dùng tối đa (lần)" name="perUserLimit" type="number" min="1" defaultValue={r.perUserLimit ?? 1} />
       </div>
+      <Field label="Mô tả (khách thấy ở ví mã giảm giá)" name="description" maxLength={200} defaultValue={r.description || ''} placeholder="VD: Tri ân khách quen" />
       <AssignUsers value={r.assignedUsers || []} />
       <Check name="status" label="Đang bật" defaultChecked={r.status !== false} />
     </>
@@ -234,7 +235,7 @@ export const DiscountsAdmin = () => (
       return {
         code: f.get('code'), type: f.get('type'), value: Number(f.get('value')), maxDiscount: f.get('maxDiscount') ? Number(f.get('maxDiscount')) : null,
         minOrder: Number(f.get('minOrder') || 0), startDate: f.get('startDate'), endDate: `${f.get('endDate')}T23:59:59`, maxUsage: Number(f.get('maxUsage') || 100),
-        perUserLimit: Number(f.get('perUserLimit') || 1), assignedUsers, status: !!f.get('status'),
+        perUserLimit: Number(f.get('perUserLimit') || 1), description: (f.get('description') || '').trim(), assignedUsers, status: !!f.get('status'),
       };
     }}
   />
@@ -244,10 +245,10 @@ export const DiscountsAdmin = () => (
 function PostForm({ row: r }) {
   return (
     <>
-      <Field label="Tiêu đề *" name="title" defaultValue={r.title || ''} required />
+      <Field label="Tiêu đề *" name="title" defaultValue={r.title || ''} required maxLength={200} />
       <Field label="Ảnh đại diện (đường dẫn)" name="thumbnail" defaultValue={r.thumbnail || ''} />
       <Field label="Tóm tắt" id="po-sum"><textarea id="po-sum" name="summary" rows="2" defaultValue={r.summary || ''} /></Field>
-      <Field label="Nội dung (cho phép HTML: <p>, <b>, <ul>...)" id="po-content"><textarea id="po-content" name="content" rows="8" defaultValue={r.content || ''} /></Field>
+      <Field label="Nội dung (cho phép HTML đơn giản: <p>, <b>, <ul>, <a>, <img>; script và onclick/onerror sẽ bị bỏ khi hiển thị)" id="po-content"><textarea id="po-content" name="content" rows="8" defaultValue={r.content || ''} /></Field>
       <Check name="status" label="Hiển thị" defaultChecked={r.status !== false} />
     </>
   );

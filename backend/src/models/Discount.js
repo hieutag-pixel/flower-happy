@@ -4,19 +4,19 @@ const mongoose = require('mongoose');
 const discountSchema = new mongoose.Schema(
   {
     code: { type: String, required: [true, 'Thiếu mã khuyến mãi'], unique: true, uppercase: true, trim: true },
-    type: { type: String, enum: ['percentage', 'fixed'], required: true }, // loại giảm: % hoặc số tiền
-    value: { type: Number, required: true, min: 0 }, // giá trị giảm
+    type: { type: String, enum: { values: ['percentage', 'fixed'], message: 'Loại giảm không hợp lệ' }, required: [true, 'Thiếu loại giảm'] }, // loại giảm: % hoặc số tiền
+    value: { type: Number, required: [true, 'Thiếu giá trị giảm'], min: 0 }, // giá trị giảm
     maxDiscount: { type: Number, default: null }, // giảm tối đa (cho loại %)
     minOrder: { type: Number, default: 0 }, // đơn tối thiểu
-    startDate: { type: Date, required: true },
-    endDate: { type: Date, required: true },
+    startDate: { type: Date, required: [true, 'Thiếu ngày bắt đầu'] },
+    endDate: { type: Date, required: [true, 'Thiếu ngày kết thúc'] },
     maxUsage: { type: Number, default: 100 }, // số lượt tối đa
     usedCount: { type: Number, default: 0 }, // số lượt đã dùng
     status: { type: Boolean, default: true },
     description: { type: String, default: '' }, // mô tả ngắn hiện cho khách (VD: "Tri ân khách quen")
     // Mã riêng theo tài khoản: để trống = mọi tài khoản đều dùng được; có danh sách = chỉ những tài khoản này
     assignedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
-    perUserLimit: { type: Number, default: 1, min: 1 }, // mỗi tài khoản được dùng tối đa bao nhiêu lần
+    perUserLimit: { type: Number, default: 1, min: [1, 'Mỗi tài khoản phải được dùng ít nhất 1 lần'] }, // mỗi tài khoản được dùng tối đa bao nhiêu lần
   },
   { timestamps: true }
 );
@@ -28,6 +28,9 @@ discountSchema.pre('validate', function () {
   if (this.startDate && this.endDate && this.endDate < this.startDate)
     this.invalidate('endDate', 'Ngày kết thúc phải sau hoặc bằng ngày bắt đầu');
   if (this.maxUsage != null && this.maxUsage < 1) this.invalidate('maxUsage', 'Số lượt tối đa phải từ 1 trở lên');
+  // Số âm ở hai ô này làm tổng tiền của khách tăng lên hoặc hiện "Đơn từ -50.000đ"
+  if (this.maxDiscount != null && this.maxDiscount < 0) this.invalidate('maxDiscount', 'Giảm tối đa không được âm');
+  if (this.minOrder != null && this.minOrder < 0) this.invalidate('minOrder', 'Đơn tối thiểu không được âm');
 });
 
 // Kiểm tra mã có dùng được cho đơn có tạm tính subTotal không. Trả về số tiền giảm.
@@ -42,7 +45,7 @@ discountSchema.methods.calculate = function (subTotal) {
 
   let amount = this.type === 'percentage' ? Math.round((subTotal * this.value) / 100) : this.value;
   if (this.type === 'percentage' && this.maxDiscount) amount = Math.min(amount, this.maxDiscount);
-  return Math.min(amount, subTotal);
+  return Math.max(0, Math.min(amount, subTotal)); // không bao giờ "giảm" số âm
 };
 
 // Mã này có dành cho tài khoản userId không
@@ -55,7 +58,7 @@ discountSchema.methods.potential = function (subTotal) {
   const base = Math.max(subTotal, this.minOrder);
   let amount = this.type === 'percentage' ? Math.round((base * this.value) / 100) : this.value;
   if (this.type === 'percentage' && this.maxDiscount) amount = Math.min(amount, this.maxDiscount);
-  return Math.min(amount, base);
+  return Math.max(0, Math.min(amount, base));
 };
 
 module.exports = mongoose.model('Discount', discountSchema);

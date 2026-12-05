@@ -15,6 +15,8 @@ const colorSchema = new mongoose.Schema(
 const nameRegex = (n) => new RegExp(`^${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
 colorSchema.pre('validate', async function () {
   if (!this.isModified('name') || !this.name) return;
+  // Tên màu là chuỗi mã 24 ký tự (VD 6b1186d4aafc43cab35ea9cb) là dữ liệu lỗi, không nhận
+  if (/^[a-f0-9]{24}$/i.test(this.name.trim())) { this.invalidate('name', 'Tên màu không hợp lệ'); return; }
   const dup = await this.constructor.findOne({ name: nameRegex(this.name.trim()), _id: { $ne: this._id } });
   if (dup) this.invalidate('name', `Màu "${dup.name}" đã có`);
 });

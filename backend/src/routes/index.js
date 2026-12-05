@@ -47,7 +47,7 @@ router.post('/products/:id/reviews', protect, product.createReview);
 router.get('/reviews/my', protect, product.myReviews);
 
 // ---------- Loại sản phẩm (thẻ) ----------
-const categoryCrud = crud(Category, { slugFrom: 'name', defaultSort: { type: 1, name: 1 }, queryFilters: { type: 'type' } });
+const categoryCrud = crud(Category, { slugFrom: 'name', slugFallback: 'the', defaultSort: { type: 1, name: 1 }, queryFilters: { type: 'type' } });
 router.get('/categories', optionalAuth, categoryCrud.list);
 router.get('/categories/:id', optionalAuth, categoryCrud.detail);
 router.post('/categories', isAdmin, categoryCrud.create);
@@ -85,6 +85,7 @@ router.put('/discounts/:id', isAdmin, discountCrud.update);
 const postCrud = crud(Post, {
   searchField: 'title',
   slugFrom: 'title',
+  slugFallback: 'bai-viet',
   populate: { path: 'author', select: 'fullName' },
   beforeCreate: (data, req) => ({ ...data, author: req.user._id }),
   hardDelete: true,

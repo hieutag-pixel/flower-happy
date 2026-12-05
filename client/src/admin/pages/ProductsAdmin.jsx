@@ -4,6 +4,7 @@ import Icon from '../../components/Icon.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import { money } from '../../lib/format.js';
 import { toast } from '../../lib/toast.js';
+import { confirmDialog } from '../../lib/dialog.js';
 import { adminApi, uploadImage } from '../adminAuth.js';
 import { Check, Field, Modal, Shown, usePageReady } from '../ui.jsx';
 
@@ -41,11 +42,11 @@ function ProductForm({ p, cats, flowers }) {
     <>
       <Field label="Tên sản phẩm *" name="name" defaultValue={p.name || ''} required />
       <div className="row">
-        <Field label="Giá gốc *" name="originalPrice" type="number" min="0" required defaultValue={p.originalPrice ?? ''} />
+        <Field label="Giá gốc *" name="originalPrice" type="number" min="1000" max="1000000000" required defaultValue={p.originalPrice ?? ''} />
         <Field label="Giá khuyến mãi (bỏ trống nếu không giảm)" name="salePrice" type="number" min="0" defaultValue={p.salePrice ?? ''} />
       </div>
       <div className="row">
-        <Field label="Tồn kho" name="stock" type="number" min="0" defaultValue={p.stock ?? 0} />
+        <Field label="Tồn kho" name="stock" type="number" min="0" step="1" defaultValue={p.stock ?? 0} />
         <div className="field"><label>Trạng thái</label><Check name="status" label="Hiển thị trên web" defaultChecked={p.status} /></div>
       </div>
       <Field label="Mô tả" id="pf-desc"><textarea id="pf-desc" name="description" rows="3" defaultValue={p.description || ''} /></Field>
@@ -114,10 +115,11 @@ export default function ProductsAdmin() {
   const reload = () => load(filters);
 
   const toggle = async (x) => {
+    if (x.status && !(await confirmDialog({ title: 'Ẩn sản phẩm', message: `Ẩn "${x.name}"? Khách sẽ không thấy sản phẩm này (bật lại được bất cứ lúc nào).`, okText: 'Ẩn' }))) return;
     try { await adminApi(`/products/${x._id}`, { method: 'PUT', body: { status: !x.status } }); reload(); } catch (e) { toast(e.message, 'err'); }
   };
   const remove = async (x) => {
-    if (!window.confirm('Xoá sản phẩm này? (xoá mềm – dữ liệu đơn hàng cũ vẫn giữ nguyên)')) return;
+    if (!(await confirmDialog({ title: 'Xoá sản phẩm', message: `Xoá "${x.name}"? Sản phẩm bị ẩn khỏi trang khách, dữ liệu đơn hàng cũ vẫn giữ nguyên.`, okText: 'Xoá', danger: true }))) return;
     try { await adminApi(`/products/${x._id}`, { method: 'DELETE' }); toast('Đã xoá sản phẩm'); reload(); } catch (e) { toast(e.message, 'err'); }
   };
 
@@ -175,13 +177,13 @@ export default function ProductsAdmin() {
                   <td><b>{x.name}</b><br /><small className="muted">{x.categories.map((c) => c.name).join(', ')}</small></td>
                   <td>{money(x.originalPrice)}</td><td>{x.salePrice != null ? money(x.salePrice) : '—'}</td><td>{x.stock}</td><td>{x.sold}</td>
                   <td className="switch" title="Bấm để ẩn/hiện">
-                    <button type="button" onClick={() => toggle(x)} aria-label={x.status ? 'Ẩn sản phẩm' : 'Hiện sản phẩm'} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>
+                    <button type="button" onClick={() => toggle(x)} aria-label={x.status ? `Ẩn ${x.name}` : `Hiện ${x.name}`} style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>
                       <Shown on={x.status} />
                     </button>
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={() => openForm(x._id)}>Sửa</button>{' '}
-                    <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(x)}>Xoá</button>
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => openForm(x._id)} aria-label={`Sửa ${x.name}`}>Sửa</button>{' '}
+                    <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(x)} aria-label={`Xoá ${x.name}`}>Xoá</button>
                   </td>
                 </tr>
               )) : <tr><td colSpan="8" className="muted">Không có sản phẩm</td></tr>}

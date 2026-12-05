@@ -108,7 +108,7 @@ exports.options = asyncHandler(async (req, res) => {
   const [styles, flowers, colors] = await Promise.all([
     Category.find({ type: 'style', status: true }).sort({ basePrice: 1, name: 1 }).select('name slug basePrice description image'),
     FlowerType.find({ status: true, pricePerStem: { $gt: 0 } }).sort({ name: 1 }).select('name color image pricePerStem stemStock'),
-    Color.find().select('name hex'),
+    Color.find({ status: { $ne: false } }).select('name hex'), // chỉ màu đang dùng, màu đã ẩn không gửi cho khách
   ]);
   res.json({
     success: true,
@@ -231,9 +231,11 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   const order = await CustomOrder.findById(req.params.id);
   if (!order) throw new AppError('Không tìm thấy đơn', 404);
   const { status, cancelReason, paymentStatus, adminNote, refundStatus } = req.body;
+  if (paymentStatus && !['unpaid', 'paid'].includes(paymentStatus)) throw new AppError('Trạng thái thanh toán không hợp lệ');
   // Đơn đã huỷ thì không sửa trạng thái thanh toán nữa (chỉ còn đánh dấu hoàn tiền)
   if (order.status !== 'cancelled' && ['unpaid', 'paid'].includes(paymentStatus)) order.paymentStatus = paymentStatus;
   if (status && status !== order.status) {
+    if (!STATUS_VI[status]) throw new AppError('Trạng thái đơn không hợp lệ');
     if (!FLOW[order.status].includes(status)) throw new AppError(`Không thể chuyển từ "${STATUS_VI[order.status]}" sang "${STATUS_VI[status] || status}"`);
     order.status = status;
     if (status === 'cancelled') {

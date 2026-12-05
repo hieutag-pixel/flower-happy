@@ -5,6 +5,7 @@ import Icon from '../components/Icon.jsx';
 import PostCard from '../components/PostCard.jsx';
 import { api } from '../lib/api.js';
 import { fmtDate } from '../lib/format.js';
+import { safeHtml } from '../lib/safeHtml.js';
 import { useTitle } from '../lib/hooks.js';
 import { PATHS } from '../paths.js';
 
@@ -62,8 +63,8 @@ export function PostDetail() {
               <h1 style={{ fontSize: 40 }}>{p.title}</h1>
               {p.thumbnail && <img src={p.thumbnail} alt="" style={{ borderRadius: 16, margin: '18px 0', width: '100%', maxHeight: 440, objectFit: 'cover' }} />}
               <p style={{ fontSize: 19 }} className="muted">{p.summary || ''}</p>
-              {/* Nội dung bài viết do admin nhập (HTML) nên được hiển thị trực tiếp, như bản cũ */}
-              <div dangerouslySetInnerHTML={{ __html: p.content }} />
+              {/* Nội dung bài viết do admin nhập (HTML đơn giản): lọc bỏ script, onerror, link javascript: trước khi hiển thị */}
+              <div dangerouslySetInnerHTML={{ __html: safeHtml(p.content) }} />
               <p style={{ marginTop: 32 }}><Link className="btn btn-outline" to={PATHS.posts}><Icon name="arrowLeft" />Tất cả bài viết</Link></p>
             </>
           )}

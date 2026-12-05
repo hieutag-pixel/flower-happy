@@ -5,6 +5,7 @@ import Pagination from '../../components/Pagination.jsx';
 import { StemChanges, VnpayPaid } from '../../components/OrderBits.jsx';
 import { CUSTOM_STATUS, ORDER_STATUS, PAYMENT, customFlowersText, fmtDate, fmtDateTime, money, payState } from '../../lib/format.js';
 import { toast } from '../../lib/toast.js';
+import { confirmDialog } from '../../lib/dialog.js';
 import { useMenuCounts } from '../AdminLayout.jsx';
 import { adminApi } from '../adminAuth.js';
 import { Check, Modal, usePageReady } from '../ui.jsx';
@@ -163,6 +164,12 @@ export default function OrdersAdmin({ custom = false }) {
             : { paymentStatus: f.get('paid') ? 'paid' : 'unpaid' };
           if (custom && f.has('adminNote')) body.adminNote = f.get('adminNote') || '';
           if (f.get('status')) { body.status = f.get('status'); body.cancelReason = f.get('cancelReason'); }
+          // Huỷ đơn không khôi phục được: hỏi lại trước khi gửi
+          if (body.status === 'cancelled') {
+            const paid = o.paymentStatus === 'paid' || f.get('paid') ? ' Khách đã thanh toán nên đơn sẽ chuyển sang chờ hoàn tiền.' : '';
+            const ok = await confirmDialog({ title: `Huỷ đơn ${o.code}`, message: `Huỷ đơn này? Hàng được cộng lại vào kho, không chuyển lại trạng thái được.${paid}`, okText: 'Huỷ đơn', cancelText: 'Không huỷ', danger: true });
+            if (!ok) throw new Error('Chưa huỷ đơn');
+          }
           await adminApi(`${endpoint}/${id}/status`, { method: 'PUT', body });
           toast(custom ? 'Đã cập nhật đơn' : 'Đã cập nhật đơn hàng');
           load(filters);
