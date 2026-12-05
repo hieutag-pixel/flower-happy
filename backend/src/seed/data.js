@@ -77,6 +77,39 @@ module.exports = {
   // Không ghi min/max: loại cho tăng giảm lấy min = 1/2 số cành, max = gấp đôi; loại cố định thì min = max = số cành
   // Ảnh sản phẩm chỉ chụp hoa, không có người. Ảnh do AI tạo (thầy hướng dẫn cho phép), dùng để minh hoạ.
   products: [
+    // 4 sản phẩm Hoa khô / Hộp hoa thêm ngày 01/12/2026 (ảnh tạo bằng Canva AI)
+    {
+      name: 'Mộc Lavender',
+      images: ['moc-lavender-1.jpg'],
+      originalPrice: 450000, salePrice: 399000, stock: 20,
+      categories: ['hoa-kho', 'ky-niem', 'chuc-mung'],
+      components: [['Lavender khô', 60, true]],
+      description: 'Bình gốm mộc cắm bó lavender khô dày, giữ được nhiều tháng, hợp trang trí phòng khách hay làm quà tân gia.',
+    },
+    {
+      name: 'Lavender & Baby Khô',
+      images: ['lavender-baby-kho-1.jpg'],
+      originalPrice: 380000, stock: 18,
+      categories: ['hoa-kho', 'bo-hoa', 'sinh-nhat', 'ky-niem'],
+      components: [['Lavender khô', 30, true], ['Hoa baby', 5, true]],
+      description: 'Bó lavender khô xen hoa baby khô, gói giấy kraft buộc dây cói, nhẹ nhàng và để được lâu.',
+    },
+    {
+      name: 'Hộp Hoa Khô Vintage',
+      images: ['hop-hoa-kho-vintage-1.jpg'],
+      originalPrice: 520000, stock: 15,
+      categories: ['hoa-kho', 'hop-hoa', 'ky-niem', 'tinh-yeu'],
+      components: [['Lavender khô', 25, true], ['Hoa baby', 4, true], ['Lá bạc', 6, true]],
+      description: 'Hộp gỗ mộc cắm lavender khô, hoa baby và lá bạc theo phong cách vintage, món quà lưu niệm bền màu.',
+    },
+    {
+      name: 'Hộp Hồng Tím Mộng Mơ',
+      images: ['hop-hong-tim-mong-mo-1.jpg'],
+      originalPrice: 990000, salePrice: 890000, stock: 12,
+      categories: ['hop-hoa', 'tinh-yeu', 'ky-niem'],
+      components: [['Hoa hồng tím', 20, true], ['Hoa baby', 3, true]],
+      description: 'Hộp tròn đen cao xếp kín hồng tím xen hoa baby, sang trọng cho ngày kỷ niệm và lời yêu thuỷ chung.',
+    },
     // 2 bình hoa thêm ngày 30/11/2026 (ảnh tạo bằng Canva AI)
     {
       name: 'Bình Thanh Khiết',
