@@ -109,6 +109,15 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Nút "Áp dụng" cạnh ô nhập: ô trống mà chưa có mã nào thì nhắc nhập mã (trước đây báo nhầm "Đã bỏ mã");
+  // ô trống khi đang có mã thì hiểu là bỏ mã; gõ lại đúng mã đang dùng thì chỉ báo lại
+  const applyTyped = () => {
+    const code = codeInput.trim().toUpperCase();
+    if (!code && !applied) { toast('Vui lòng nhập mã giảm giá', 'err'); document.getElementById('discountCode')?.focus(); return; }
+    if (code && code === applied) { toast(`Mã ${code} đang được áp dụng`); return; }
+    applyCode(code);
+  };
+
   // Áp dụng / bỏ một mã giảm giá rồi tính lại tổng tiền
   const applyCode = async (code) => {
     try {
@@ -208,7 +217,7 @@ export default function Checkout() {
           </div>
           <div className="field" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
             <input id="discountCode" placeholder="Mã giảm giá" aria-label="Mã giảm giá" autoComplete="off" spellCheck={false} style={{ textTransform: 'uppercase' }} value={codeInput} onChange={(e) => setCodeInput(e.target.value)} />
-            <button type="button" id="applyCode" className="btn btn-outline btn-sm" onClick={() => applyCode(codeInput.trim().toUpperCase())}>Áp dụng</button>
+            <button type="button" id="applyCode" className="btn btn-outline btn-sm" onClick={applyTyped}>Áp dụng</button>
           </div>
           <Vouchers list={vouchers} applied={applied} onUse={applyCode} />
           <div className="summary-line"><span>Tạm tính</span><span>{totals ? money(totals.subTotal) : ''}</span></div>
