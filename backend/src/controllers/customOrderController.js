@@ -43,6 +43,9 @@ const calcCustom = async ({ style, flowers }) => {
     const stems = Number(f.stems);
     if (!Number.isInteger(stems) || stems < 1 || stems > LIMITS.maxStemsPerType)
       throw new AppError(`Số cành "${doc.name}" phải là số nguyên từ 1 đến ${LIMITS.maxStemsPerType}`);
+    const left = doc.stemStock || 0;
+    if (!left) throw new AppError(`"${doc.name}" đã hết hàng, vui lòng chọn loại khác`);
+    if (stems > left) throw new AppError(`"${doc.name}" chỉ còn ${left} cành`);
     return { flowerType: doc._id, flowerName: doc.name, color: doc.color || '', stems, pricePerStem: doc.pricePerStem };
   });
   const totalStems = lines.reduce((s, l) => s + l.stems, 0);
@@ -64,6 +67,33 @@ const calcCustom = async ({ style, flowers }) => {
   };
 };
 
+// ===== Tồn kho cành =====
+// Trừ kho từng loại hoa. Mỗi lần trừ có điều kiện "còn đủ cành" nên hai khách đặt cùng lúc không làm kho âm.
+// Một loại không đủ thì cộng trả các loại đã trừ rồi báo lỗi.
+const takeStems = async (lines) => {
+  const done = [];
+  for (const l of lines) {
+    // eslint-disable-next-line no-await-in-loop
+    const r = await FlowerType.updateOne({ _id: l.flowerType, stemStock: { $gte: l.stems } }, { $inc: { stemStock: -l.stems } });
+    if (!r.modifiedCount) {
+      // eslint-disable-next-line no-await-in-loop
+      await returnStems(done);
+      // eslint-disable-next-line no-await-in-loop
+      const doc = await FlowerType.findById(l.flowerType).select('stemStock');
+      throw new AppError(`"${l.flowerName}" chỉ còn ${doc ? doc.stemStock : 0} cành, vui lòng giảm số cành`);
+    }
+    done.push(l);
+  }
+};
+// Cộng trả số cành vào kho (huỷ đơn, hoặc đặt đơn không thành)
+const returnStems = (lines) => Promise.all(lines.map((l) => FlowerType.updateOne({ _id: l.flowerType }, { $inc: { stemStock: l.stems } })));
+// Huỷ đơn: chỉ cộng lại kho nếu lúc đặt đã trừ
+const restockOrder = async (order) => {
+  if (!order.stockDeducted) return;
+  await returnStems(order.flowers);
+  order.stockDeducted = false;
+};
+
 // Mã đơn YC-<ngày><tháng><năm>-<STT>, đánh số riêng với đơn hàng thường
 const genCode = async () => {
   const now = new Date();
@@ -77,7 +107,7 @@ const genCode = async () => {
 exports.options = asyncHandler(async (req, res) => {
   const [styles, flowers, colors] = await Promise.all([
     Category.find({ type: 'style', status: true }).sort({ basePrice: 1, name: 1 }).select('name slug basePrice description image'),
-    FlowerType.find({ status: true, pricePerStem: { $gt: 0 } }).sort({ name: 1 }).select('name color image pricePerStem'),
+    FlowerType.find({ status: true, pricePerStem: { $gt: 0 } }).sort({ name: 1 }).select('name color image pricePerStem stemStock'),
     Color.find().select('name hex'),
   ]);
   res.json({
@@ -110,18 +140,25 @@ exports.create = asyncHandler(async (req, res) => {
     deliveryTimeSlot: String(b.deliveryTimeSlot),
     cardMessage: String(b.cardMessage || '').trim().slice(0, 200),
     paymentMethod: b.paymentMethod === 'BANKING' ? 'BANKING' : 'COD',
+    stockDeducted: true,
   };
+  await takeStems(calc.flowers); // trừ kho cành trước, lưu đơn lỗi thì cộng trả lại
   // Hai khách đặt cùng lúc có thể trùng mã (code unique) -> sinh lại và thử lại
   let order;
-  for (let attempt = 0; !order; attempt++) {
-    try {
-      // eslint-disable-next-line no-await-in-loop
-      data.code = await genCode();
-      // eslint-disable-next-line no-await-in-loop
-      order = await CustomOrder.create(data);
-    } catch (e) {
-      if (e.code !== 11000 || attempt >= 4) throw e;
+  try {
+    for (let attempt = 0; !order; attempt++) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        data.code = await genCode();
+        // eslint-disable-next-line no-await-in-loop
+        order = await CustomOrder.create(data);
+      } catch (e) {
+        if (e.code !== 11000 || attempt >= 4) throw e;
+      }
     }
+  } catch (e) {
+    await returnStems(calc.flowers);
+    throw e;
   }
   res.status(201).json({ success: true, message: 'Đã gửi đơn đặt hoa theo yêu cầu', data: order });
 });
@@ -150,6 +187,7 @@ exports.cancelByUser = asyncHandler(async (req, res) => {
   if (order.status !== 'pending') throw new AppError('Chỉ huỷ được đơn đang chờ xác nhận');
   order.status = 'cancelled';
   order.cancelReason = String(req.body.reason || '').trim() || 'Khách hàng huỷ';
+  await restockOrder(order);
   await order.save();
   res.json({ success: true, message: 'Đã huỷ đơn', data: order });
 });
@@ -195,7 +233,10 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   if (status && status !== order.status) {
     if (!FLOW[order.status].includes(status)) throw new AppError(`Không thể chuyển từ "${STATUS_VI[order.status]}" sang "${STATUS_VI[status] || status}"`);
     order.status = status;
-    if (status === 'cancelled') order.cancelReason = String(cancelReason || '').trim() || 'Cửa hàng huỷ';
+    if (status === 'cancelled') {
+      order.cancelReason = String(cancelReason || '').trim() || 'Cửa hàng huỷ';
+      await restockOrder(order);
+    }
   }
   if (['unpaid', 'paid'].includes(paymentStatus)) order.paymentStatus = paymentStatus;
   if (adminNote !== undefined) order.adminNote = String(adminNote).trim().slice(0, 500);

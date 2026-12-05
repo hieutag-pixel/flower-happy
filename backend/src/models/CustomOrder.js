@@ -43,6 +43,9 @@ const customOrderSchema = new mongoose.Schema(
     status: { type: String, enum: CUSTOM_STATUS, default: 'pending' },
     adminNote: { type: String, default: '' }, // lời nhắn của cửa hàng cho khách (ví dụ: đổi tông hoa vì hết hàng)
     cancelReason: { type: String, default: '' },
+    // true: lúc đặt đã trừ số cành trong kho loại hoa -> huỷ đơn thì cộng lại.
+    // Đơn tạo trước khi có tồn kho cành để false nên huỷ không cộng nhầm.
+    stockDeducted: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

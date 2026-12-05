@@ -23,28 +23,39 @@ const isLight = (hex) => {
   return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 225;
 };
 
+// left: số cành còn trong kho của loại hoa; max: số cành tối đa được chọn (kho và giới hạn mỗi loại)
 function FlowerRow({ f, value, max, colorDot, onSet }) {
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
   const commit = () => { if (Number(text) !== value || text.trim() === '') onSet(text); };
+  const left = f.stemStock || 0;
+  const out = left <= 0;
+  const atMax = value >= max;
   return (
-    <div className={value > 0 ? 'flower-row on' : 'flower-row'}>
+    <div className={`flower-row${value > 0 ? ' on' : ''}${out ? ' out' : ''}`}>
       <div className="flower-info">
         {f.image ? <img className="flower-thumb" src={f.image} alt={f.name} loading="lazy" /> : <span className="flower-thumb empty"><Icon name="flower" /></span>}
-        <div><b>{f.name}</b><div className="composition">{f.color && <>{colorDot(f.color)}{f.color} · </>}{money(f.pricePerStem)} / cành</div></div>
+        <div>
+          <b>{f.name}</b>
+          <div className="composition">{f.color && <>{colorDot(f.color)}{f.color} · </>}{money(f.pricePerStem)} / cành</div>
+          <div className={`stem-left${out || atMax ? ' warn' : ''}`}>{out ? 'Hết hàng' : atMax && value > 0 ? `Đã chọn tối đa ${max} cành` : `Còn ${left} cành`}</div>
+        </div>
       </div>
       <div className="stem-ctrl">
         <button type="button" className="dec" aria-label={`Bớt 1 cành ${f.name}`} disabled={value <= 0} onClick={() => onSet(value - 1)}>−</button>
         <input
-          type="number" min="0" max={max} step="1" value={text} aria-label={`Số cành ${f.name}`}
+          type="number" min="0" max={max} step="1" value={text} aria-label={`Số cành ${f.name}`} disabled={out}
           onChange={(e) => setText(e.target.value)} onBlur={commit}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }}
         />
-        <button type="button" className="inc" aria-label={`Thêm 1 cành ${f.name}`} onClick={() => onSet(value + 1)}>+</button>
+        <button type="button" className="inc" aria-label={`Thêm 1 cành ${f.name}`} disabled={atMax} title={out ? 'Loại hoa này đã hết hàng' : atMax ? 'Đã đạt số cành tối đa' : ''} onClick={() => onSet(value + 1)}>+</button>
       </div>
     </div>
   );
 }
+
+// Số cành tối đa được chọn cho một loại hoa: không quá số còn trong kho và giới hạn mỗi loại của cửa hàng
+const maxFor = (f, limits) => Math.max(Math.min(f.stemStock || 0, limits.maxStemsPerType), 0);
 
 export default function CustomOrder() {
   useTitle('Đặt hoa theo yêu cầu');
@@ -99,8 +110,9 @@ export default function CustomOrder() {
     const next = {};
     let total = 0;
     Object.entries(d.stems || {}).forEach(([id, n]) => {
-      const v = Math.min(Math.max(Math.floor(Number(n)) || 0, 0), opts.limits.maxStemsPerType, opts.limits.maxStemsTotal - total);
-      if (v > 0 && opts.flowers.some((f) => f._id === id) && Object.keys(next).length < opts.limits.maxTypes) { next[id] = v; total += v; }
+      const fl = opts.flowers.find((f) => f._id === id);
+      const v = fl ? Math.min(Math.max(Math.floor(Number(n)) || 0, 0), maxFor(fl, opts.limits), opts.limits.maxStemsTotal - total) : 0;
+      if (v > 0 && Object.keys(next).length < opts.limits.maxTypes) { next[id] = v; total += v; }
     });
     setStems(next);
     setNote(d.note || '');
@@ -127,10 +139,16 @@ export default function CustomOrder() {
     return { style: st, lines, flowerTotal, stylePrice, subTotal, ship, total: subTotal + ship, stems: lines.reduce((s, l) => s + l.stems, 0), colors };
   }, [opts, style, stems]);
 
-  // Đặt số cành mới, chặn vượt giới hạn số loại hoa và tổng số cành
+  // Đặt số cành mới, chặn vượt số còn trong kho, giới hạn số loại hoa và tổng số cành
   const setFlower = (id, raw) => {
-    const { maxStemsPerType, maxTypes, maxStemsTotal } = opts.limits;
-    let n = Math.min(Math.max(Math.floor(Number(raw)) || 0, 0), maxStemsPerType);
+    const { maxTypes, maxStemsTotal } = opts.limits;
+    const fl = opts.flowers.find((f) => f._id === id);
+    const cap = maxFor(fl, opts.limits);
+    let n = Math.max(Math.floor(Number(raw)) || 0, 0);
+    if (n > cap) {
+      toast(cap ? `"${fl.name}" chỉ chọn được tối đa ${cap} cành${cap === fl.stemStock ? ' (số còn trong kho)' : ''}` : `"${fl.name}" đã hết hàng`, 'err');
+      n = cap;
+    }
     const cur = stems[id] || 0;
     if (n > 0 && !cur && calc.lines.length >= maxTypes) { toast(`Chọn tối đa ${maxTypes} loại hoa`, 'err'); n = 0; }
     const others = calc.stems - cur;
@@ -211,7 +229,7 @@ export default function CustomOrder() {
             <div className="flower-list" ref={flowersRef}>
               {opts && (opts.flowers.length
                 ? opts.flowers.map((f) => (
-                  <FlowerRow key={f._id} f={f} value={stems[f._id] || 0} max={opts.limits.maxStemsPerType} colorDot={colorDot} onSet={(v) => setFlower(f._id, v)} />
+                  <FlowerRow key={f._id} f={f} value={stems[f._id] || 0} max={maxFor(f, opts.limits)} colorDot={colorDot} onSet={(v) => setFlower(f._id, v)} />
                 ))
                 : <p className="muted">Cửa hàng chưa có loại hoa nào.</p>)}
             </div>

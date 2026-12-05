@@ -8,6 +8,11 @@ const flowerTypeSchema = new mongoose.Schema(
     color: { type: String }, // màu sắc
     image: { type: String }, // ảnh
     pricePerStem: { type: Number, default: 0, min: [0, 'Giá mỗi cành không được âm'] }, // giá mỗi cành (dùng khi khách tăng/giảm số cành)
+    // Số cành còn trong kho, dùng cho đơn đặt theo yêu cầu: đặt đơn thì trừ, huỷ đơn thì cộng lại
+    stemStock: {
+      type: Number, default: 0, min: [0, 'Số cành tồn không được âm'],
+      validate: { validator: Number.isInteger, message: 'Số cành tồn phải là số nguyên' },
+    },
     status: { type: Boolean, default: true },
   },
   { timestamps: true }

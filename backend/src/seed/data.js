@@ -44,21 +44,22 @@ module.exports = {
   ],
 
   // pricePerStem: giá mỗi cành (VND) - dùng khi khách tăng/giảm số cành
-  // image: ảnh từng loại hoa (frontend/images/flowers), hiện ở trang Đặt hoa theo yêu cầu
+  // image: ảnh từng loại hoa (client/public/images/flowers), hiện ở trang Đặt hoa theo yêu cầu
+  // stemStock: số cành còn trong kho cho đơn đặt theo yêu cầu (đặt đơn trừ, huỷ đơn cộng lại)
   flowerTypes: [
-    { name: 'Hoa hồng đỏ', color: 'Đỏ', pricePerStem: 25000, image: '/images/flowers/hoa-hong-do.jpg' },
-    { name: 'Hoa hồng hồng', color: 'Hồng', pricePerStem: 25000, image: '/images/flowers/hoa-hong-hong.jpg' },
-    { name: 'Hoa hồng trắng', color: 'Trắng', pricePerStem: 28000, image: '/images/flowers/hoa-hong-trang.jpg' },
-    { name: 'Hoa hồng tím', color: 'Tím', pricePerStem: 30000, image: '/images/flowers/hoa-hong-tim.jpg' },
-    { name: 'Cẩm tú cầu', color: 'Hồng', pricePerStem: 80000, image: '/images/flowers/cam-tu-cau.jpg' },
-    { name: 'Lan hồ điệp', color: 'Hồng', pricePerStem: 120000, image: '/images/flowers/lan-ho-diep.jpg' },
-    { name: 'Cúc tana', color: 'Trắng', pricePerStem: 8000, image: '/images/flowers/cuc-tana.jpg' },
-    { name: 'Hướng dương', color: 'Vàng', pricePerStem: 35000, image: '/images/flowers/huong-duong.jpg' },
-    { name: 'Đồng tiền', color: 'Vàng', pricePerStem: 12000, image: '/images/flowers/dong-tien.jpg' },
-    { name: 'Lavender khô', color: 'Tím', pricePerStem: 5000, image: '/images/flowers/lavender-kho.jpg' },
-    { name: 'Cẩm chướng', color: 'Hồng', pricePerStem: 15000, image: '/images/flowers/cam-chuong.jpg' },
-    { name: 'Hoa baby', color: 'Trắng', pricePerStem: 20000, image: '/images/flowers/hoa-baby.jpg' },
-    { name: 'Lá bạc', color: 'Xanh', pricePerStem: 10000, image: '/images/flowers/la-bac.jpg' },
+    { name: 'Hoa hồng đỏ', color: 'Đỏ', pricePerStem: 25000, stemStock: 300, image: '/images/flowers/hoa-hong-do.jpg' },
+    { name: 'Hoa hồng hồng', color: 'Hồng', pricePerStem: 25000, stemStock: 250, image: '/images/flowers/hoa-hong-hong.jpg' },
+    { name: 'Hoa hồng trắng', color: 'Trắng', pricePerStem: 28000, stemStock: 200, image: '/images/flowers/hoa-hong-trang.jpg' },
+    { name: 'Hoa hồng tím', color: 'Tím', pricePerStem: 30000, stemStock: 150, image: '/images/flowers/hoa-hong-tim.jpg' },
+    { name: 'Cẩm tú cầu', color: 'Hồng', pricePerStem: 80000, stemStock: 60, image: '/images/flowers/cam-tu-cau.jpg' },
+    { name: 'Lan hồ điệp', color: 'Hồng', pricePerStem: 120000, stemStock: 40, image: '/images/flowers/lan-ho-diep.jpg' },
+    { name: 'Cúc tana', color: 'Trắng', pricePerStem: 8000, stemStock: 400, image: '/images/flowers/cuc-tana.jpg' },
+    { name: 'Hướng dương', color: 'Vàng', pricePerStem: 35000, stemStock: 120, image: '/images/flowers/huong-duong.jpg' },
+    { name: 'Đồng tiền', color: 'Vàng', pricePerStem: 12000, stemStock: 200, image: '/images/flowers/dong-tien.jpg' },
+    { name: 'Lavender khô', color: 'Tím', pricePerStem: 5000, stemStock: 500, image: '/images/flowers/lavender-kho.jpg' },
+    { name: 'Cẩm chướng', color: 'Hồng', pricePerStem: 15000, stemStock: 250, image: '/images/flowers/cam-chuong.jpg' },
+    { name: 'Hoa baby', color: 'Trắng', pricePerStem: 20000, stemStock: 150, image: '/images/flowers/hoa-baby.jpg' },
+    { name: 'Lá bạc', color: 'Xanh', pricePerStem: 10000, stemStock: 300, image: '/images/flowers/la-bac.jpg' },
   ],
 
   // Đơn theo yêu cầu mẫu: [kiểu dáng (slug), [[tên loại hoa, số cành]...], ghi chú, trạng thái]

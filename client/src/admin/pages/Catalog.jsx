@@ -84,6 +84,7 @@ function FlowerForm({ row: r }) {
         <datalist id="colorList">{colors.map((c) => <option key={c._id} value={c.name} />)}</datalist>
         <Field label="Giá mỗi cành (đ)" name="pricePerStem" type="number" min="0" step="1000" defaultValue={r.pricePerStem ?? 0} />
       </div>
+      <Field label="Số cành tồn (đơn đặt theo yêu cầu trừ vào đây, huỷ đơn cộng lại)" name="stemStock" type="number" min="0" step="1" defaultValue={r.stemStock ?? 0} />
       <ImageInput name="image" label="Ảnh loại hoa (hiện ở trang Đặt hoa theo yêu cầu)" value={r.image} placeholder="/images/flowers/hoa-hong-do.jpg"
         previewStyle={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10 }} />
       <Check name="status" label="Đang sử dụng" defaultChecked={r.status !== false} />
@@ -97,10 +98,11 @@ export const FlowersAdmin = () => (
       ['Tên loại hoa', (r) => <>{r.image && <img src={r.image} alt="" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 8, verticalAlign: 'middle', marginRight: 8 }} />}<b>{r.name}</b></>],
       ['Màu sắc', (r) => r.color || ''],
       ['Giá mỗi cành', (r) => money(r.pricePerStem)],
+      ['Cành tồn', (r) => (r.stemStock ? r.stemStock : <span className="status cancelled">Hết</span>)],
       ['Trạng thái', (r) => <Shown on={r.status} />],
     ]}
     Form={FlowerForm}
-    toBody={(f) => ({ name: f.get('name'), color: f.get('color'), pricePerStem: Number(f.get('pricePerStem') || 0), image: (f.get('image') || '').trim(), status: !!f.get('status') })}
+    toBody={(f) => ({ name: f.get('name'), color: f.get('color'), pricePerStem: Number(f.get('pricePerStem') || 0), stemStock: Number(f.get('stemStock') || 0), image: (f.get('image') || '').trim(), status: !!f.get('status') })}
   />
 );
 
