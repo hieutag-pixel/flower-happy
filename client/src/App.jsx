@@ -20,6 +20,7 @@ import { PostDetail, PostList } from './pages/Posts.jsx';
 import ProductDetail from './pages/ProductDetail.jsx';
 import VnpayReturn from './pages/VnpayReturn.jsx';
 import VnpaySimulator from './pages/VnpaySimulator.jsx';
+import VnpayScan from './pages/VnpayScan.jsx';
 import Products from './pages/Products.jsx';
 
 // Trang quản trị tải riêng: khách không phải tải code và CSS của quản trị
@@ -36,6 +37,8 @@ export default function App() {
       <Routes>
         {/* Cổng VNPay giả lập đứng riêng, không có header/footer của shop, giống khi sang trang VNPay thật */}
         <Route path="thanh-toan/vnpay-gia-lap" element={<VnpaySimulator />} />
+        {/* Màn hình ví SPay giả lập, mở khi quét mã QR ở cổng VNPay giả lập */}
+        <Route path="thanh-toan/vnpay-gia-lap/quet" element={<VnpayScan />} />
         <Route path="/admin/*" element={<Suspense fallback={null}><AdminApp /></Suspense>} />
         <Route element={<SiteLayout />}>
           <Route index element={<Home />} />

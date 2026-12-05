@@ -81,20 +81,42 @@ function buildPaymentUrl({ txnRef, amount, orderInfo, ipAddr, returnUrl, giaLapU
 }
 
 // Trang giả lập: dựng bộ tham số VNPay trả về sau khi khách bấm Thành công / Thất bại, có ký như VNPay thật
-function simulateReturn(params, success) {
+// method: 'atm' (thẻ ngân hàng) | 'qr' (quét mã VNPAY-QR bằng app ngân hàng)
+function simulateReturn(params, success, method = 'atm') {
   const c = config();
   const now = new Date();
+  const qr = method === 'qr';
   const result = {
     vnp_Amount: params.vnp_Amount,
-    vnp_BankCode: success ? 'NCB' : '',
+    vnp_BankCode: success ? (qr ? 'VNPAYQR' : 'NCB') : '',
     vnp_BankTranNo: success ? `VNP${vnTime(now)}` : '',
-    vnp_CardType: success ? 'ATM' : '',
+    vnp_CardType: success ? (qr ? 'QRCODE' : 'ATM') : '',
     vnp_OrderInfo: params.vnp_OrderInfo,
     vnp_PayDate: vnTime(now),
     vnp_ResponseCode: success ? '00' : '24', // 24: khách huỷ giao dịch
     vnp_TmnCode: params.vnp_TmnCode,
     vnp_TransactionNo: success ? String(Math.floor(10000000 + Math.random() * 89999999)) : '0',
     vnp_TransactionStatus: success ? '00' : '02',
+    vnp_TxnRef: params.vnp_TxnRef,
+  };
+  return `${params.vnp_ReturnUrl}?${toQuery(result, c.secret)}`;
+}
+
+// Đơn đã trả bằng link này: dựng lại kết quả đã ký từ thông tin lưu trong đơn, để máy tính đang mở
+// trang QR chuyển sang trang kết quả sau khi khách quét và trả tiền trên điện thoại
+function paidReturnUrl(params, v) {
+  const c = config();
+  const result = {
+    vnp_Amount: params.vnp_Amount,
+    vnp_BankCode: v.bankCode || '',
+    vnp_BankTranNo: `VNP${v.payDate || ''}`,
+    vnp_CardType: v.bankCode === 'VNPAYQR' ? 'QRCODE' : 'ATM',
+    vnp_OrderInfo: params.vnp_OrderInfo,
+    vnp_PayDate: v.payDate || '',
+    vnp_ResponseCode: '00',
+    vnp_TmnCode: params.vnp_TmnCode,
+    vnp_TransactionNo: v.transactionNo || '',
+    vnp_TransactionStatus: '00',
     vnp_TxnRef: params.vnp_TxnRef,
   };
   return `${params.vnp_ReturnUrl}?${toQuery(result, c.secret)}`;
@@ -117,4 +139,4 @@ const RESPONSE_TEXT = {
 };
 const responseText = (code) => RESPONSE_TEXT[code] || `Thanh toán không thành công (mã ${code || '?'})`;
 
-module.exports = { config, buildPaymentUrl, simulateReturn, verify, makeTxnRef, codeFromTxnRef, responseText };
+module.exports = { config, buildPaymentUrl, simulateReturn, paidReturnUrl, verify, makeTxnRef, codeFromTxnRef, responseText };

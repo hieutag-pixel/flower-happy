@@ -538,3 +538,48 @@ a:focus-visible, button:focus-visible, [role="radio"]:focus-visible, input:focus
   button.link { min-height: 44px; }
   .stem-ctrl input { min-height: 44px; }
 }
+
+/* ===== VNPay: mã QR, ví SPay giả lập ===== */
+.vnp-hint { display: flex; gap: 12px; align-items: flex-start; background: #eef3fa; border: 1px solid #d5e0ee; border-radius: 10px; padding: 12px 14px; margin: 4px 0 6px 28px; font-size: 14px; }
+.vnp-hint p { margin: 4px 0 0; color: var(--muted); }
+.vnp-hint b { color: #0b4ea2; }
+.vnp-hint-qr { flex: none; width: 38px; height: 38px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #fff; border-radius: 6px; border: 1px solid #d5e0ee; }
+.vnp-hint-qr i { border: 3px solid #0b4ea2; border-radius: 2px; }
+.vnp-hint-qr i:nth-child(4) { border-style: dotted; }
+.vnp-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #eef3fa; padding: 4px; border-radius: 10px; margin: 6px 0 14px; }
+.vnp-tabs button { min-height: 44px; border: 0; border-radius: 8px; background: none; font: 600 14px var(--font-body); color: #0b4ea2; cursor: pointer; }
+.vnp-tabs button.on { background: #fff; box-shadow: 0 1px 4px rgba(11, 78, 162, .15); }
+.vnp-tabs button:focus-visible { outline: 3px solid #0b4ea2; outline-offset: 2px; }
+.vnp-qr-box { width: fit-content; margin: 0 auto; padding: 14px 16px 12px; border: 2px solid #0b4ea2; border-radius: 14px; text-align: center; background: #fff; }
+.vnp-qr-brand { font: 800 18px var(--font-body); color: #d71920; letter-spacing: .5px; margin-bottom: 6px; }
+.vnp-qr-brand span { color: #0b4ea2; margin-left: 2px; }
+.qr-code { display: block; margin: 0 auto; width: 210px; height: auto; max-width: 100%; }
+.vnp-qr-amount { font-weight: 700; color: #0b4ea2; margin-top: 6px; font-size: 18px; }
+.vnp-qr-expired { width: 210px; height: 210px; display: grid; place-items: center; background: #f3f3f3; color: var(--danger); font-weight: 600; border-radius: 8px; }
+.vnp-steps { margin: 16px 0 6px; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+.vnp-waiting { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #0b4ea2; margin: 8px 0; }
+.vnp-dot { width: 10px; height: 10px; border-radius: 50%; background: #0b4ea2; animation: vnp-pulse 1.2s ease-in-out infinite; }
+@keyframes vnp-pulse { 50% { opacity: .25; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .vnp-dot { animation: none; } }
+
+.spay-page { min-height: 100vh; display: grid; place-items: center; background: #1d1033; padding: 16px; }
+.spay-phone { width: 100%; max-width: 380px; background: #fff; border-radius: 26px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.spay-head { display: flex; align-items: center; gap: 12px; padding: 18px 20px; background: linear-gradient(135deg, #6a2bd9, #c2185b); color: #fff; }
+.spay-head small { display: block; font-size: 12px; opacity: .85; }
+.spay-logo { width: 40px; height: 40px; border-radius: 12px; background: #fff; color: #6a2bd9; display: grid; place-items: center; font: 800 22px var(--font-body); }
+.spay-body { padding: 22px 20px 24px; }
+.spay-body h1 { font-family: var(--font-body); font-size: 20px; margin: 0 0 6px; }
+.spay-label { margin: 0; color: var(--muted); font-size: 14px; }
+.spay-merchant { font-size: 22px !important; }
+.spay-big { font: 800 30px var(--font-body); color: #6a2bd9; margin: 6px 0 14px; }
+.spay-info { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 14px; margin: 0 0 18px; padding: 12px 14px; background: #f6f2fc; border-radius: 12px; }
+.spay-info dt { color: var(--muted); }
+.spay-info dd { margin: 0; overflow-wrap: anywhere; }
+.spay-actions { display: grid; gap: 10px; }
+.spay-actions .btn { min-height: 48px; }
+.spay-ok { background: #6a2bd9 !important; border-color: #6a2bd9 !important; }
+.spay-actions .btn-outline { color: #6a2bd9; border-color: #6a2bd9; }
+.spay-result { text-align: center; }
+.spay-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin: 6px auto 12px; font-size: 32px; color: #fff; }
+.spay-icon.ok { background: #1e9e5a; }
+.spay-icon.fail { background: var(--danger); }

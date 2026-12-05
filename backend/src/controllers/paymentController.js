@@ -2,6 +2,8 @@
 const Order = require('../models/Order');
 const CustomOrder = require('../models/CustomOrder');
 const { AppError, asyncHandler } = require('../utils/helpers');
+const os = require('os');
+const crypto = require('crypto');
 const vnpay = require('../utils/vnpay');
 
 const modelOf = (type) => (type === 'custom' ? CustomOrder : Order);
@@ -117,7 +119,65 @@ exports.vnpaySimulate = asyncHandler(async (req, res) => {
   const params = req.body.params || {};
   if (!vnpay.verify(params)) throw new AppError('Link thanh toán không hợp lệ hoặc đã bị sửa');
   if (String(params.vnp_ExpireDate || '') < vnpayNow()) throw new AppError('Link thanh toán đã hết hạn (15 phút). Vui lòng thanh toán lại từ trang Đơn hàng của tôi');
-  res.json({ success: true, data: { url: vnpay.simulateReturn(params, req.body.result === 'success') } });
+  const method = req.body.method === 'qr' ? 'qr' : 'atm';
+  res.json({ success: true, data: { url: vnpay.simulateReturn(params, req.body.result === 'success', method) } });
+});
+
+// POST /api/payments/vnpay/status  { params: {vnp_...} }
+// Trang mã QR trên máy tính hỏi mỗi vài giây: khách đã quét mã và trả tiền trên điện thoại chưa.
+// Chỉ trả lời cho bộ tham số đúng chữ ký, nên không ai dò được trạng thái đơn của người khác.
+exports.vnpayStatus = asyncHandler(async (req, res) => {
+  const params = req.body.params || {};
+  if (!vnpay.verify(params)) throw new AppError('Link thanh toán không hợp lệ hoặc đã bị sửa');
+  const code = vnpay.codeFromTxnRef(params.vnp_TxnRef);
+  const order = await modelOfCode(code).findOne({ code });
+  if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
+  const v = order.vnpay || {};
+  const paid = order.paymentStatus === 'paid' && v.txnRef === params.vnp_TxnRef;
+  res.json({ success: true, data: { paid, url: paid ? vnpay.paidReturnUrl(params, v) : null } });
+});
+
+// ----- Mã QR ngắn (chỉ chế độ giả lập) -----
+// Đường dẫn đã ký rất dài nên mã QR quá dày, camera điện thoại khó quét. Máy chủ giữ bộ tham số đã ký
+// trong bộ nhớ và cấp một mã ngắn; mã QR chỉ chứa ".../quet?t=<mã ngắn>". Hết hạn cùng link thanh toán (15 phút).
+const qrLinks = new Map(); // mã ngắn -> { params, exp }
+const expireMs = (s) => {
+  const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(String(s || ''));
+  return m ? Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}+07:00`) : 0;
+};
+
+// POST /api/payments/vnpay/qr  { params } -> { token }
+exports.vnpayQr = asyncHandler(async (req, res) => {
+  if (!vnpay.config().simulated) throw new AppError('Chỉ dùng ở chế độ giả lập', 404);
+  const params = req.body.params || {};
+  if (!vnpay.verify(params)) throw new AppError('Link thanh toán không hợp lệ hoặc đã bị sửa');
+  const now = Date.now();
+  for (const [k, v] of qrLinks) if (v.exp < now) qrLinks.delete(k); // dọn mã hết hạn
+  let token = [...qrLinks].find(([, v]) => v.params.vnp_TxnRef === params.vnp_TxnRef)?.[0];
+  if (!token) {
+    token = crypto.randomBytes(6).toString('base64url');
+    qrLinks.set(token, { params, exp: expireMs(params.vnp_ExpireDate) || now + 15 * 60e3 });
+  }
+  res.json({ success: true, data: { token } });
+});
+
+// GET /api/payments/vnpay/qr/:token -> bộ tham số đã ký (màn hình ví SPay giả lập dùng)
+exports.vnpayQrParams = asyncHandler(async (req, res) => {
+  const item = qrLinks.get(req.params.token);
+  if (!item || item.exp < Date.now()) throw new AppError('Mã QR đã hết hạn hoặc không tồn tại. Hãy quét lại mã trên trang thanh toán', 404);
+  res.json({ success: true, data: { params: item.params } });
+});
+
+// GET /api/payments/vnpay/lan - địa chỉ IP mạng LAN của máy chạy web (chỉ ở chế độ giả lập),
+// để mã QR mở được trên điện thoại cùng wifi (điện thoại không mở được "localhost" của máy tính)
+exports.vnpayLan = asyncHandler(async (req, res) => {
+  if (!vnpay.config().simulated) throw new AppError('Chỉ dùng ở chế độ giả lập', 404);
+  const ips = Object.values(os.networkInterfaces()).flat()
+    .filter((a) => a && a.family === 'IPv4' && !a.internal)
+    .map((a) => a.address);
+  // Ưu tiên địa chỉ mạng nhà/wifi thường gặp (192.168..., 10..., 172.16-31...)
+  ips.sort((a, b) => Number(!/^192\.168\./.test(a)) - Number(!/^192\.168\./.test(b)));
+  res.json({ success: true, data: { ips } });
 });
 
 // Giờ Việt Nam yyyyMMddHHmmss để so với hạn link

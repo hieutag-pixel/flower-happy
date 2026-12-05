@@ -70,11 +70,23 @@ export function localDate(offsetDays = 0) {
 export const TIME_SLOTS = ['08:00 - 10:00', '10:00 - 12:00', '14:00 - 16:00', '16:00 - 18:00', '18:00 - 20:00'];
 
 // Lựa chọn "Thanh toán online qua VNPay" ở trang Thanh toán và Đặt theo yêu cầu
+// Chọn VNPay thì hiện khung hướng dẫn: bấm đặt hàng -> cổng VNPay hiện mã QR để quét
 export function VnpayOption({ checked, onChange }) {
   return (
-    <label style={{ fontWeight: 400 }}>
-      <input type="radio" name="paymentMethod" value="VNPAY" checked={checked} onChange={onChange} style={{ width: 'auto' }} /> Thanh toán online qua VNPay <span className="muted">(thẻ ATM, QR, ví điện tử)</span>
-    </label>
+    <>
+      <label style={{ fontWeight: 400 }}>
+        <input type="radio" name="paymentMethod" value="VNPAY" checked={checked} onChange={onChange} style={{ width: 'auto' }} /> Thanh toán online qua VNPay <span className="muted">(thẻ ATM, QR, ví điện tử)</span>
+      </label>
+      {checked && (
+        <div className="vnp-hint" role="note">
+          <span className="vnp-hint-qr" aria-hidden="true"><i /><i /><i /><i /></span>
+          <div>
+            <b>Thanh toán bằng mã QR</b>
+            <p>Bấm nút đặt hàng, cổng VNPay sẽ hiện mã QR kèm đúng số tiền. Quét bằng app ngân hàng hoặc ví SPay (giả lập) rồi xác nhận. Mã QR có hạn 15 phút.</p>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

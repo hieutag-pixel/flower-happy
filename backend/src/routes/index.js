@@ -127,6 +127,10 @@ router.post('/payments/vnpay', protect, payment.createVnpay);
 router.get('/payments/vnpay/return', payment.vnpayReturn);
 router.get('/payments/vnpay/ipn', payment.vnpayIpn);
 router.post('/payments/vnpay/simulate', payment.vnpaySimulate);
+router.post('/payments/vnpay/status', payment.vnpayStatus); // máy tính hỏi: đã quét QR và trả tiền chưa
+router.get('/payments/vnpay/lan', payment.vnpayLan);
+router.post('/payments/vnpay/qr', payment.vnpayQr); // cấp mã ngắn cho mã QR
+router.get('/payments/vnpay/qr/:token', payment.vnpayQrParams); // IP mạng LAN để điện thoại mở được mã QR
 
 // ---------- Quản trị ----------
 router.get('/admin/users', isAdmin, admin.listUsers);
