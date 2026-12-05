@@ -76,6 +76,23 @@ module.exports = {
   // Không ghi min/max: loại cho tăng giảm lấy min = 1/2 số cành, max = gấp đôi; loại cố định thì min = max = số cành
   // Ảnh sản phẩm chỉ chụp hoa, không có người. Ảnh do AI tạo (thầy hướng dẫn cho phép), dùng để minh hoạ.
   products: [
+    // 2 bình hoa thêm ngày 30/11/2026 (ảnh tạo bằng Canva AI)
+    {
+      name: 'Bình Thanh Khiết',
+      images: ['binh-thanh-khiet-1.jpg', 'binh-thanh-khiet-2.jpg'],
+      originalPrice: 1050000, stock: 14,
+      categories: ['binh-hoa', 'chuc-mung', 'ky-niem'],
+      components: [['Hoa hồng trắng', 12, true], ['Cẩm tú cầu', 3, true], ['Lá bạc', 5, true]],
+      description: 'Bình gốm trắng gân sọc cắm hồng kem và cẩm tú cầu xanh nhạt, tông màu thanh nhã cho phòng khách hay bàn làm việc.',
+    },
+    {
+      name: 'Bình Nắng Sớm',
+      images: ['binh-nang-som-1.jpg'],
+      originalPrice: 890000, salePrice: 820000, stock: 16,
+      categories: ['binh-hoa', 'khai-truong', 'chuc-mung'],
+      components: [['Hướng dương', 5, true], ['Cúc tana', 12, true], ['Lá bạc', 4, true]],
+      description: 'Bình thuỷ tinh trong với hướng dương rực rỡ và cúc tana trắng, mang năng lượng tươi vui cho ngày khai trương.',
+    },
     // 5 sản phẩm thêm ngày 26/11/2026 cho các dịp và kiểu dáng còn ít mẫu (Hộp hoa, Khai trương, Chúc mừng)
     {
       name: 'Hộp Hoa Ngọt Ngào',
@@ -88,7 +105,7 @@ module.exports = {
     {
       name: 'Trái Tim Đỏ',
       images: ['trai-tim-do-1.jpg', 'trai-tim-do-2.jpg'],
-      originalPrice: 1350000, stock: 6,
+      originalPrice: 1350000, stock: 16,
       categories: ['hop-hoa', 'tinh-yeu', 'ky-niem'],
       components: [['Hoa hồng đỏ', 30, false]],
       description: 'Hộp hình trái tim xếp kín 30 đoá hồng đỏ, viền ruy băng vàng, dành cho ngày kỷ niệm và Valentine.',
@@ -96,7 +113,7 @@ module.exports = {
     {
       name: 'Lan Hồ Điệp Thịnh Vượng',
       images: ['lan-ho-diep-thinh-vuong-1.jpg', 'lan-ho-diep-thinh-vuong-2.jpg'],
-      originalPrice: 2200000, stock: 5,
+      originalPrice: 2200000, stock: 15,
       categories: ['binh-hoa', 'khai-truong', 'chuc-mung'],
       components: [['Lan hồ điệp', 5, false]],
       description: 'Chậu sứ trắng 5 cành lan hồ điệp hồng tím phủ rêu xanh, sang trọng cho ngày khai trương, tân gia.',
@@ -112,7 +129,7 @@ module.exports = {
     {
       name: 'Giỏ Hồng Phát Tài',
       images: ['gio-hong-phat-tai-1.jpg', 'gio-hong-phat-tai-2.jpg'],
-      originalPrice: 1150000, stock: 8,
+      originalPrice: 1150000, stock: 18,
       categories: ['gio-hoa', 'khai-truong', 'chuc-mung'],
       components: [['Hoa hồng đỏ', 20, true], ['Đồng tiền', 12, true], ['Lá bạc', 6, true]],
       description: 'Giỏ mây lớn phối hồng đỏ và đồng tiền vàng, nơ đỏ to, chúc làm ăn phát đạt ngày khai trương.',
@@ -128,7 +145,7 @@ module.exports = {
     {
       name: 'Lux Mica Flower',
       images: ['lux-mica-flower-1.jpg', 'lux-mica-flower-2.jpg'],
-      originalPrice: 1250000, stock: 8,
+      originalPrice: 1250000, stock: 18,
       categories: ['hop-hoa', 'ky-niem', 'chuc-mung'],
       components: [['Hoa hồng hồng', 12, true], ['Hoa hồng trắng', 6, true], ['Cẩm chướng', 5, true]],
       description: 'Hộp mica trong suốt sang trọng, hoa hồng và cẩm chướng được cắm trên nền rêu tự nhiên, giữ tươi lâu.',
@@ -184,7 +201,7 @@ module.exports = {
     {
       name: 'Lời Từ Trái Tim',
       images: ['loi-tu-trai-tim-1.jpg', 'loi-tu-trai-tim-2.jpg'],
-      originalPrice: 1500000, salePrice: 1350000, stock: 6,
+      originalPrice: 1500000, salePrice: 1350000, stock: 16,
       categories: ['bo-hoa', 'tinh-yeu', 'ky-niem'],
       components: [['Hoa hồng đỏ', 50, false], ['Lá bạc', 5, true]],
       description: 'Bó 50 đoá hồng đỏ – lời tỏ tình trọn vẹn nhất từ trái tim.',
@@ -200,7 +217,7 @@ module.exports = {
     {
       name: 'Lạc Thần',
       images: ['lac-than-1.jpg', 'lac-than-2.jpg'],
-      originalPrice: 980000, stock: 9,
+      originalPrice: 980000, stock: 19,
       categories: ['gio-hoa', 'chuc-mung', 'ky-niem'],
       components: [['Hoa hồng hồng', 30, true], ['Lá bạc', 5, true]],
       description: 'Giỏ hồng phấn bung nở rực rỡ, sang trọng và đầy nữ tính.',
@@ -216,7 +233,7 @@ module.exports = {
     {
       name: 'Cosmic Glow',
       images: ['cosmic-glow-1.jpg', 'cosmic-glow-2.jpg'],
-      originalPrice: 1100000, stock: 7,
+      originalPrice: 1100000, stock: 17,
       categories: ['binh-hoa', 'khai-truong', 'chuc-mung'],
       components: [['Lan hồ điệp', 5, false], ['Cẩm chướng', 10, true]],
       description: 'Bình hoa tông hồng rực rỡ, phong cách hiện đại – điểm nhấn cho không gian sống.',
