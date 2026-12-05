@@ -6,6 +6,7 @@ import { requestApi } from '../lib/api.js';
 import { useAuthStore, useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { adminAuth } from './adminAuth.js';
+import { validateForm } from '../lib/formMessage.js';
 
 const safeAdminNext = (next) => (next && next.startsWith('/admin') && !next.startsWith('/admin/dang-nhap') && !next.includes('\\') ? next : '/admin');
 
@@ -33,6 +34,7 @@ export default function AdminLogin() {
 
   const onSubmit = async (e) => {
     e.preventDefault();
+    if (!validateForm(e.currentTarget)) return;
     setBusy(true);
     try {
       // Gọi API không kèm token (null) để không dùng nhầm phiên khách
@@ -48,7 +50,7 @@ export default function AdminLogin() {
   };
 
   return (
-    <form className="login-card" onSubmit={onSubmit}>
+    <form noValidate className="login-card" onSubmit={onSubmit}>
       <img src="/images/logo-sm.png" alt="Flowers Happy" className="login-logo" />
       <h1>Đăng nhập quản trị</h1>
       <p className="muted">Chỉ dành cho tài khoản quản trị viên của cửa hàng.</p>

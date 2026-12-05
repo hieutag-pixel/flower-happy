@@ -8,6 +8,7 @@ import { fmtDate, money } from '../lib/format.js';
 import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { PATHS } from '../paths.js';
+import { validateForm } from '../lib/formMessage.js';
 
 // Địa chỉ cũ lưu tách phường/tỉnh, địa chỉ mới chỉ có 1 dòng -> ghép những phần có dữ liệu
 const fullAddress = (a) => [a.detail, a.ward, a.province].filter(Boolean).join(', ');
@@ -120,6 +121,7 @@ export default function Checkout() {
 
   const onSubmit = async (e) => {
     e.preventDefault();
+    if (!validateForm(e.currentTarget)) return;
     const f = Object.fromEntries(new FormData(e.currentTarget));
     const detail = receiver.detail.trim(); // một ô địa chỉ duy nhất, không tách phường/xã, tỉnh/thành
     const body = {
@@ -154,7 +156,7 @@ export default function Checkout() {
   return (
     <main className="container">
       <h1 className="page-title">Thanh toán</h1>
-      <form className="two-col" onSubmit={onSubmit}>
+      <form noValidate className="two-col" onSubmit={onSubmit}>
         <div className="panel">
           <h3>Thông tin người nhận</h3>
           <div className="field">

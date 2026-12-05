@@ -7,6 +7,7 @@ import { customerAuth } from '../lib/auth.js';
 import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { PATHS, safeNext } from '../paths.js';
+import { validateForm } from '../lib/formMessage.js';
 
 const linkStyle = { color: 'var(--brown)', fontWeight: 600 };
 
@@ -18,6 +19,7 @@ function useAuthForm(path, prepare) {
 
   const onSubmit = async (e) => {
     e.preventDefault();
+    if (!validateForm(e.currentTarget)) return;
     const body = prepare(Object.fromEntries(new FormData(e.currentTarget)));
     if (!body) return;
     setBusy(true);
@@ -41,7 +43,7 @@ export function LoginPage() {
   const { onSubmit, busy, keep } = useAuthForm('/auth/login', (body) => body);
   return (
     <main className="container">
-      <form className="panel auth-box" onSubmit={onSubmit}>
+      <form noValidate className="panel auth-box" onSubmit={onSubmit}>
         <h1 style={{ textAlign: 'center' }}>Đăng nhập</h1>
         <div className="field"><label htmlFor="login-email">Email</label><input id="login-email" type="email" name="email" required autoComplete="email" /></div>
         <div className="field"><label htmlFor="login-password">Mật khẩu</label><input id="login-password" type="password" name="password" required autoComplete="current-password" /></div>
@@ -61,7 +63,7 @@ export function RegisterPage() {
   });
   return (
     <main className="container">
-      <form className="panel auth-box" onSubmit={onSubmit}>
+      <form noValidate className="panel auth-box" onSubmit={onSubmit}>
         <h1 style={{ textAlign: 'center' }}>Tạo tài khoản</h1>
         <div className="field"><label htmlFor="reg-name">Họ tên</label><input id="reg-name" name="fullName" required autoComplete="name" /></div>
         <div className="field"><label htmlFor="reg-email">Email</label><input id="reg-email" type="email" name="email" required autoComplete="email" /></div>

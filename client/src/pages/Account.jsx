@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { customerAuth } from '../lib/auth.js';
 import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
+import { validateForm } from '../lib/formMessage.js';
 
 function InfoForm() {
   const [me, setMe] = useState(null);
@@ -15,6 +16,7 @@ function InfoForm() {
   }, []);
   const onSubmit = async (e) => {
     e.preventDefault();
+    if (!validateForm(e.currentTarget)) return;
     const f = new FormData(e.currentTarget);
     setBusy(true);
     try {
@@ -25,7 +27,7 @@ function InfoForm() {
     setBusy(false);
   };
   return (
-    <form className="panel" style={{ marginBottom: 22 }} onSubmit={onSubmit} key={me?._id || 'loading'}>
+    <form noValidate className="panel" style={{ marginBottom: 22 }} onSubmit={onSubmit} key={me?._id || 'loading'}>
       <h3>Thông tin cá nhân</h3>
       <div className="field"><label htmlFor="ac-email">Email</label><input id="ac-email" name="email" disabled defaultValue={me?.email || ''} /></div>
       <div className="field"><label htmlFor="ac-name">Họ tên</label><input id="ac-name" name="fullName" required autoComplete="name" defaultValue={me?.fullName || ''} /></div>
@@ -39,6 +41,7 @@ function PasswordForm() {
   const [busy, setBusy] = useState(false);
   const onSubmit = async (e) => {
     e.preventDefault();
+    if (!validateForm(e.currentTarget)) return;
     const form = e.currentTarget;
     setBusy(true);
     try {
@@ -49,7 +52,7 @@ function PasswordForm() {
     setBusy(false);
   };
   return (
-    <form className="panel" onSubmit={onSubmit}>
+    <form noValidate className="panel" onSubmit={onSubmit}>
       <h3>Đổi mật khẩu</h3>
       <div className="field"><label htmlFor="ac-cur">Mật khẩu hiện tại</label><input id="ac-cur" type="password" name="currentPassword" required autoComplete="current-password" /></div>
       <div className="field"><label htmlFor="ac-new">Mật khẩu mới</label><input id="ac-new" type="password" name="newPassword" minLength={6} required autoComplete="new-password" /></div>
@@ -74,6 +77,7 @@ function Addresses() {
   };
   const add = async (e) => {
     e.preventDefault();
+    if (!validateForm(e.currentTarget)) return;
     const form = e.currentTarget;
     const body = Object.fromEntries(new FormData(form));
     body.isDefault = !!body.isDefault;
@@ -96,7 +100,7 @@ function Addresses() {
           </div>
         )) : <p className="muted">Chưa có địa chỉ nào.</p>)}
       </div>
-      <form onSubmit={add} style={{ marginTop: 16, borderTop: '1px dashed var(--line)', paddingTop: 16 }}>
+      <form noValidate onSubmit={add} style={{ marginTop: 16, borderTop: '1px dashed var(--line)', paddingTop: 16 }}>
         <h4>Thêm địa chỉ</h4>
         <div className="row">
           <div className="field"><label htmlFor="ad-name">Người nhận</label><input id="ad-name" name="receiverName" required autoComplete="name" /></div>

@@ -1,6 +1,7 @@
 // Mảnh giao diện dùng chung của trang quản trị: hộp thoại, ô nhập, nhãn trạng thái
 import { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { toast } from '../lib/toast.js';
+import { validateForm } from '../lib/formMessage.js';
 
 // Nhãn Hiển thị / Ẩn
 export const Shown = ({ on }) => (on ? <span className="status completed">Hiển thị</span> : <span className="status cancelled">Ẩn</span>);
@@ -41,6 +42,7 @@ export function Modal({ modal, onClose }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!modal?.onSubmit) { onClose(); return; }
+    if (!validateForm(e.currentTarget)) return;
     setBusy(true);
     try {
       await modal.onSubmit(new FormData(e.currentTarget));
@@ -51,7 +53,7 @@ export function Modal({ modal, onClose }) {
 
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby="modalTitle">
-      <form method="dialog" onSubmit={submit}>
+      <form noValidate method="dialog" onSubmit={submit}>
         <h2 id="modalTitle">{modal?.title}</h2>
         <div>{modal?.body}</div>
         <div className="modal-actions">
