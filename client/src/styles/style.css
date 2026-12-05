@@ -148,6 +148,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .qty { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; }
 .qty button { width: 38px; border: 0; background: #fff; font-size: 18px; cursor: pointer; }
 .qty input { width: 52px; border: 0; text-align: center; border-radius: 0; padding: 8px 0; }
+.qty button:disabled { opacity: .35; cursor: not-allowed; } /* hết giảm / đã đạt tối đa */
+.qty-note { font-size: 13px; color: var(--brown); margin: 6px 0 0; }
 .components { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 14px; }
 .components td, .components th { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .components small { display: block; color: var(--muted); font-size: 12px; }

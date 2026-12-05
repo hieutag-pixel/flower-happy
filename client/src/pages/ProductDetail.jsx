@@ -147,6 +147,8 @@ export default function ProductDetail() {
   const canAdjust = product.components.some((c) => c.adjustable);
   const soldOut = product.stock < 1;
   const images = product.images?.length ? product.images : [{ url: product.thumbnail }];
+  const qtyNum = Math.floor(Number(qty)) || 0;
+  const atMax = !soldOut && qtyNum >= product.stock; // đã chọn hết số còn trong kho
 
   // Số lượng phải là số nguyên từ 1 đến số còn trong kho. Gõ sai (0, số âm, số lẻ, để trống) thì báo lỗi và đưa về giá trị hợp lệ
   const validQty = () => {
@@ -214,9 +216,9 @@ export default function ProductDetail() {
             ) : (
               <>
                 <div className="qty">
-                  <button type="button" aria-label="Giảm số lượng" onClick={() => setQty(String(Math.max(1, (Math.floor(Number(qty)) || 1) - 1)))}>−</button>
+                  <button type="button" aria-label="Giảm số lượng" disabled={qtyNum <= 1} onClick={() => setQty(String(Math.max(1, (qtyNum || 1) - 1)))}>−</button>
                   <input value={qty} type="number" min="1" max={product.stock} aria-label="Số lượng" onChange={(e) => setQty(e.target.value)} onBlur={validQty} />
-                  <button type="button" aria-label="Tăng số lượng" onClick={() => setQty(String(Math.min(product.stock, (Math.floor(Number(qty)) || 0) + 1)))}>+</button>
+                  <button type="button" aria-label="Tăng số lượng" disabled={atMax} title={atMax ? 'Đã đạt số lượng tối đa còn trong kho' : ''} onClick={() => setQty(String(Math.min(product.stock, qtyNum + 1)))}>+</button>
                 </div>
                 <button type="button" className="btn" disabled={soldOut || busy} onClick={() => add(false)}>{soldOut ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
                 <button type="button" className="btn btn-outline" disabled={soldOut || busy} onClick={() => add(true)}>Mua ngay</button>
@@ -224,6 +226,7 @@ export default function ProductDetail() {
             )}
             <CompareButton productId={product._id} className="btn btn-outline btn-sm" />
           </div>
+          {token && atMax && <p className="qty-note">Bạn đã chọn tối đa {product.stock} sản phẩm còn trong kho.</p>}
           {!token && <p className="hint guest-hint">Bạn đang xem với tư cách khách: vẫn xem giá, chỉnh số cành và so sánh được. Đăng nhập để thêm vào giỏ và đặt hàng.</p>}
         </div>
       </div>

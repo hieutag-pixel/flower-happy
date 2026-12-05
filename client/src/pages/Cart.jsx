@@ -1,6 +1,6 @@
 // Giỏ hàng: đổi số lượng, xoá, tạm tính
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { VariantInfo } from '../components/OrderBits.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { api } from '../lib/api.js';
@@ -9,23 +9,35 @@ import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { PATHS } from '../paths.js';
 
-function CartRow({ item: i, onChange }) {
+// max: số tối đa dòng này được đặt = tồn kho trừ các dòng khác cùng sản phẩm (khác số cành)
+function CartRow({ item: i, max, onChange }) {
   const [q, setQ] = useState(String(i.quantity));
   useEffect(() => setQ(String(i.quantity)), [i.quantity]);
+  const atMax = i.quantity >= max;
 
   const update = async (n) => {
     try { onChange((await api(`/cart/items/${i._id}`, { method: 'PUT', body: { quantity: n } })).data); }
     catch (e) { toast(e.message, 'err'); setQ(String(i.quantity)); }
   };
+  const remove = async () => {
+    try {
+      const { data } = await api(`/cart/items/${i._id}`, { method: 'DELETE' });
+      toast(`Đã bỏ "${i.product.name}" khỏi giỏ hàng`);
+      onChange(data, true);
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  // Giảm về 0 nghĩa là bỏ sản phẩm: hỏi khách trước cho chắc
+  const askRemove = () => {
+    if (window.confirm(`Số lượng về 0 sẽ bỏ "${i.product.name}" khỏi giỏ hàng. Bạn chắc chắn chứ?`)) remove();
+    else setQ(String(i.quantity));
+  };
   const commit = () => {
     const n = Number(q);
     if (n === i.quantity) return;
+    if (String(q).trim() !== '' && n === 0) { askRemove(); return; }
     if (!Number.isInteger(n) || n < 1) { toast('Số lượng phải là số nguyên từ 1 trở lên', 'err'); setQ(String(i.quantity)); return; }
+    if (n > max) { toast(`Chỉ còn ${max} sản phẩm, đã đặt số lượng tối đa`, 'err'); setQ(String(max)); if (max !== i.quantity) update(max); return; }
     update(n);
-  };
-  const remove = async () => {
-    try { onChange((await api(`/cart/items/${i._id}`, { method: 'DELETE' })).data); }
-    catch (e) { toast(e.message, 'err'); }
   };
 
   return (
@@ -43,10 +55,11 @@ function CartRow({ item: i, onChange }) {
       <td>{money(i.unitPrice)}{!!i.adjustAmount && <div className="hint">Giá gốc {money(i.price)}</div>}</td>
       <td>
         <div className="qty">
-          <button type="button" className="dec" aria-label="Giảm số lượng" onClick={() => i.quantity > 1 && update(i.quantity - 1)}>−</button>
-          <input className="q" type="number" min="1" value={q} aria-label="Số lượng" onChange={(e) => setQ(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
-          <button type="button" className="inc" aria-label="Tăng số lượng" onClick={() => update(i.quantity + 1)}>+</button>
+          <button type="button" className="dec" aria-label="Giảm số lượng" title={i.quantity > 1 ? '' : 'Bỏ sản phẩm khỏi giỏ'} onClick={() => (i.quantity > 1 ? update(i.quantity - 1) : askRemove())}>−</button>
+          <input className="q" type="number" min="0" max={max} value={q} aria-label="Số lượng" onChange={(e) => setQ(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+          <button type="button" className="inc" aria-label="Tăng số lượng" disabled={atMax} title={atMax ? 'Đã đạt số lượng tối đa còn trong kho' : ''} onClick={() => update(i.quantity + 1)}>+</button>
         </div>
+        {atMax && <div className="qty-note">Đã đạt số lượng tối đa (còn {max} sản phẩm)</div>}
       </td>
       <td><b>{money(i.lineTotal)}</b></td>
       <td><button type="button" className="btn btn-outline btn-sm del" onClick={remove}>Xoá</button></td>
@@ -57,6 +70,7 @@ function CartRow({ item: i, onChange }) {
 export default function Cart() {
   useTitle('Giỏ hàng');
   const { refreshCount } = useCart();
+  const navigate = useNavigate();
   const [cart, setCart] = useState(null);
   const [error, setError] = useState('');
 
@@ -66,8 +80,18 @@ export default function Cart() {
     return () => { alive = false; };
   }, []);
 
-  const onChange = (data) => { setCart(data); refreshCount(); };
+  // removed: vừa bỏ một sản phẩm. Giỏ trống thì đưa khách về trang chủ để chọn hoa tiếp
+  const onChange = (data, removed = false) => {
+    setCart(data);
+    refreshCount();
+    if (removed && !data.items.length) {
+      toast('Giỏ hàng đã trống. Mời bạn chọn thêm hoa nhé!');
+      navigate(PATHS.home);
+    }
+  };
   const items = cart?.items || [];
+  // Số tối đa mỗi dòng: tồn kho trừ số lượng các dòng khác cùng sản phẩm
+  const maxOf = (it) => Math.max(it.product.stock - items.filter((x) => x._id !== it._id && x.product._id === it.product._id).reduce((s, x) => s + x.quantity, 0), 1);
 
   return (
     <main className="container">
@@ -82,7 +106,7 @@ export default function Cart() {
               <table className="table cart-table">
                 <tbody>
                   <tr><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th><th></th></tr>
-                  {items.map((i) => <CartRow key={i._id} item={i} onChange={onChange} />)}
+                  {items.map((i) => <CartRow key={i._id} item={i} max={maxOf(i)} onChange={onChange} />)}
                 </tbody>
               </table>
             )}
