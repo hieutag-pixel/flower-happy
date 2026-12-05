@@ -83,3 +83,10 @@ body.admin-login { min-height: 100vh; display: grid; place-items: center; backgr
 /* Bản React: giao diện nằm trong #root. Cho #root "trong suốt" với lưới để thanh menu và nội dung
    vẫn là 2 cột của body.admin (và form đăng nhập vẫn nằm giữa màn hình) như bản HTML cũ. */
 body.admin #root, body.admin-login #root { display: contents; }
+/* Hộp thoại chi tiết đơn trên điện thoại: cho ô bảng xuống dòng để bảng vừa khung,
+   không phải cuộn ngang cả hộp thoại (cột giá bị cắt) */
+@media (max-width: 480px) {
+  dialog form { padding: 20px 16px; }
+  dialog .table td { white-space: normal !important; padding: 6px; }
+  dialog .table td img { width: 40px; height: 46px; }
+}

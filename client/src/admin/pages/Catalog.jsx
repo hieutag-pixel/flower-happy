@@ -20,7 +20,7 @@ function ImageInput({ name, label, value, placeholder, previewStyle }) {
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-        <img src={url.trim()} alt="" className={url.trim() ? '' : 'hidden'} style={previewStyle} />
+        {url.trim() && <img src={url.trim()} alt="" style={previewStyle} />}
         <input id={id} name={name} value={url} placeholder={placeholder} onChange={(e) => setUrl(e.target.value)} />
       </div>
       <input type="file" accept="image/*" style={{ marginTop: 8 }} onChange={onFile} aria-label="Tải ảnh lên" />
