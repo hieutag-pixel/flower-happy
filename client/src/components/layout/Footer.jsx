@@ -22,9 +22,10 @@ export default function Footer() {
           <div>
             <h4>Liên hệ</h4>
             <ul className="contact">
-              <li><Icon name="mapPin" /><span>Địa chỉ cửa hàng (cập nhật)</span></li>
-              <li><Icon name="phone" /><span>Hotline (cập nhật)</span></li>
-              <li><Icon name="mail" /><span>Email (cập nhật)</span></li>
+              {/* Địa chỉ minh hoạ cho đồ án (khu Quận 12 cũ, ghi theo tên phường sau sáp nhập 1/7/2025) */}
+              <li><Icon name="mapPin" /><span>25 Nguyễn Ảnh Thủ, Phường Trung Mỹ Tây, TP. Hồ Chí Minh</span></li>
+              <li><Icon name="phone" /><a href="tel:0379543397">Hotline: 0379 543 397</a></li>
+              <li><Icon name="mail" /><a href="mailto:flowershappy8989@gmail.com">flowershappy8989@gmail.com</a></li>
             </ul>
           </div>
         </div>

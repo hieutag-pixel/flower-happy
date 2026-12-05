@@ -251,6 +251,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .footer .contact { list-style: none; padding: 0; margin: 0; }
 .footer .contact li { display: flex; gap: 10px; align-items: center; padding: 3px 0; }
 .footer .contact .ico { width: 18px; height: 18px; stroke-width: 1.5; opacity: .85; }
+.footer .contact li > span, .footer .contact li > a { min-width: 0; overflow-wrap: anywhere; } /* email dài không tràn cột hẹp */
 .footer .admin-link { display: inline; margin-left: 10px; font-size: 12px; text-decoration: underline; }
 
 /* Toast */
