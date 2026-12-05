@@ -77,10 +77,35 @@ module.exports = {
   // Không ghi min/max: loại cho tăng giảm lấy min = 1/2 số cành, max = gấp đôi; loại cố định thì min = max = số cành
   // Ảnh sản phẩm chỉ chụp hoa, không có người. Ảnh do AI tạo (thầy hướng dẫn cho phép), dùng để minh hoạ.
   products: [
-    // 4 sản phẩm Hoa khô / Hộp hoa thêm ngày 01/12/2026 (ảnh tạo bằng Canva AI)
+    // 3 sản phẩm thêm ngày 01/12/2026 (ảnh tạo bằng Figma AI)
+    {
+      name: 'Bình Hồng Phấn',
+      images: ['binh-hong-phan-1.jpg', 'binh-hong-phan-2.jpg'],
+      originalPrice: 850000, salePrice: 790000, stock: 15,
+      categories: ['binh-hoa', 'sinh-nhat', 'tinh-yeu'],
+      components: [['Hoa hồng hồng', 15, true], ['Hoa baby', 3, true], ['Lá bạc', 4, true]],
+      description: 'Bình gốm trắng tròn cắm hồng phấn xen hoa baby và lá bạc, tông hồng dịu dàng cho sinh nhật hay lời chúc gửi người thương.',
+    },
+    {
+      name: 'Hộp Quà Sinh Nhật',
+      images: ['hop-qua-sinh-nhat-1.jpg', 'hop-qua-sinh-nhat-2.jpg'],
+      originalPrice: 690000, stock: 18,
+      categories: ['hop-hoa', 'sinh-nhat', 'chuc-mung'],
+      components: [['Hoa hồng hồng', 15, true], ['Hoa baby', 3, true]],
+      description: 'Hộp tròn hồng pastel xếp hồng phấn, hồng đào xen hoa baby, thắt nơ vàng và kèm thiệp, gọn gàng để tặng sinh nhật.',
+    },
+    {
+      name: 'Hộp Mica Hướng Dương',
+      images: ['hop-mica-huong-duong-1.jpg', 'hop-mica-huong-duong-2.jpg'],
+      originalPrice: 780000, salePrice: 720000, stock: 14,
+      categories: ['hop-hoa', 'khai-truong', 'chuc-mung'],
+      components: [['Hướng dương', 6, true], ['Cúc tana', 10, true], ['Lá bạc', 4, true]],
+      description: 'Hộp mica trong suốt cắm hướng dương và cúc tana trắng, buộc nơ vàng, tươi sáng cho ngày khai trương hay chúc mừng thành công.',
+    },
+    // 4 sản phẩm Hoa khô / Hộp hoa thêm ngày 01/12/2026 (ảnh 1 tạo bằng Canva AI, ảnh 2 bằng Figma AI)
     {
       name: 'Mộc Lavender',
-      images: ['moc-lavender-1.jpg'],
+      images: ['moc-lavender-1.jpg', 'moc-lavender-2.jpg'],
       originalPrice: 450000, salePrice: 399000, stock: 20,
       categories: ['hoa-kho', 'ky-niem', 'chuc-mung'],
       components: [['Lavender khô', 60, true]],
@@ -88,7 +113,7 @@ module.exports = {
     },
     {
       name: 'Lavender & Baby Khô',
-      images: ['lavender-baby-kho-1.jpg'],
+      images: ['lavender-baby-kho-1.jpg', 'lavender-baby-kho-2.jpg'],
       originalPrice: 380000, stock: 18,
       categories: ['hoa-kho', 'bo-hoa', 'sinh-nhat', 'ky-niem'],
       components: [['Lavender khô', 30, true], ['Hoa baby', 5, true]],
@@ -96,7 +121,7 @@ module.exports = {
     },
     {
       name: 'Hộp Hoa Khô Vintage',
-      images: ['hop-hoa-kho-vintage-1.jpg'],
+      images: ['hop-hoa-kho-vintage-1.jpg', 'hop-hoa-kho-vintage-2.jpg'],
       originalPrice: 520000, stock: 15,
       categories: ['hoa-kho', 'hop-hoa', 'ky-niem', 'tinh-yeu'],
       components: [['Lavender khô', 25, true], ['Hoa baby', 4, true], ['Lá bạc', 6, true]],
@@ -104,7 +129,7 @@ module.exports = {
     },
     {
       name: 'Hộp Hồng Tím Mộng Mơ',
-      images: ['hop-hong-tim-mong-mo-1.jpg'],
+      images: ['hop-hong-tim-mong-mo-1.jpg', 'hop-hong-tim-mong-mo-2.jpg'],
       originalPrice: 990000, salePrice: 890000, stock: 12,
       categories: ['hop-hoa', 'tinh-yeu', 'ky-niem'],
       components: [['Hoa hồng tím', 20, true], ['Hoa baby', 3, true]],
@@ -121,7 +146,7 @@ module.exports = {
     },
     {
       name: 'Bình Nắng Sớm',
-      images: ['binh-nang-som-1.jpg'],
+      images: ['binh-nang-som-1.jpg', 'binh-nang-som-2.jpg'],
       originalPrice: 890000, salePrice: 820000, stock: 16,
       categories: ['binh-hoa', 'khai-truong', 'chuc-mung'],
       components: [['Hướng dương', 5, true], ['Cúc tana', 12, true], ['Lá bạc', 4, true]],
