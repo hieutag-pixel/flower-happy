@@ -31,19 +31,30 @@ export function PostList() {
 
 export function PostDetail() {
   const { slug } = useParams();
-  const [state, setState] = useState({ post: null, error: '' });
-  useTitle(state.post ? state.post.title : 'Bài viết');
+  const [state, setState] = useState({ post: null, error: '', notFound: false });
+  useTitle(state.post ? state.post.title : state.notFound ? 'Không tìm thấy bài viết' : 'Bài viết');
   useEffect(() => {
     let alive = true;
-    setState({ post: null, error: '' });
-    api(`/posts/${encodeURIComponent(slug)}`).then(({ data }) => alive && setState({ post: data, error: '' })).catch((e) => alive && setState({ post: null, error: e.message }));
+    setState({ post: null, error: '', notFound: false });
+    api(`/posts/${encodeURIComponent(slug)}`)
+      .then(({ data }) => alive && setState({ post: data, error: '', notFound: false }))
+      .catch((e) => alive && setState({ post: null, error: e.message, notFound: e.status === 404 }));
     return () => { alive = false; };
   }, [slug]);
   const p = state.post;
   return (
     <main className="container">
       <article className="post-content">
-        {state.error ? <div className="empty">{state.error}</div>
+        {state.notFound ? (
+          <div className="panel empty" style={{ margin: '40px 0' }}>
+            <h1 className="page-title" style={{ marginTop: 0 }}>Không tìm thấy bài viết</h1>
+            <p className="muted">Bài viết có thể đã bị gỡ hoặc đường dẫn bị gõ nhầm.</p>
+            <p style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+              <Link className="btn" to={PATHS.posts}>Xem các bài viết khác</Link>
+              <Link className="btn btn-outline" to={PATHS.home}>Về trang chủ</Link>
+            </p>
+          </div>
+        ) : state.error ? <div className="empty">{state.error}</div>
           : !p ? <p className="muted">Đang tải…</p>
           : (
             <>

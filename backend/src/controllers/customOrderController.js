@@ -7,7 +7,7 @@ const FlowerType = require('../models/FlowerType');
 const Color = require('../models/Color');
 const {
   AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode,
-  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver, checkTimeSlot,
+  shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver, checkTimeSlot, applyRefund, withUserLock,
 } = require('../utils/helpers');
 
 const LIMITS = { maxTypes: 8, maxStemsPerType: 99, maxStemsTotal: 150 }; // giới hạn một đơn
@@ -122,7 +122,7 @@ exports.preview = asyncHandler(async (req, res) => {
 });
 
 // POST /api/custom-orders - Khách đặt đơn theo yêu cầu
-exports.create = asyncHandler(async (req, res) => {
+exports.create = asyncHandler(withUserLock('custom-order', async (req, res) => {
   const b = req.body;
   checkReceiver(b);
   checkDeliveryDate(b.deliveryDate, LEAD_DAYS);
@@ -161,7 +161,7 @@ exports.create = asyncHandler(async (req, res) => {
     throw e;
   }
   res.status(201).json({ success: true, message: 'Đã gửi đơn đặt hoa theo yêu cầu', data: order });
-});
+}));
 
 // GET /api/custom-orders/my?status= - Đơn theo yêu cầu của tôi
 exports.myOrders = asyncHandler(async (req, res) => {
@@ -230,7 +230,9 @@ const FLOW = {
 exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   const order = await CustomOrder.findById(req.params.id);
   if (!order) throw new AppError('Không tìm thấy đơn', 404);
-  const { status, cancelReason, paymentStatus, adminNote } = req.body;
+  const { status, cancelReason, paymentStatus, adminNote, refundStatus } = req.body;
+  // Đơn đã huỷ thì không sửa trạng thái thanh toán nữa (chỉ còn đánh dấu hoàn tiền)
+  if (order.status !== 'cancelled' && ['unpaid', 'paid'].includes(paymentStatus)) order.paymentStatus = paymentStatus;
   if (status && status !== order.status) {
     if (!FLOW[order.status].includes(status)) throw new AppError(`Không thể chuyển từ "${STATUS_VI[order.status]}" sang "${STATUS_VI[status] || status}"`);
     order.status = status;
@@ -239,7 +241,7 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
       await restockOrder(order);
     }
   }
-  if (['unpaid', 'paid'].includes(paymentStatus)) order.paymentStatus = paymentStatus;
+  applyRefund(order, refundStatus);
   if (adminNote !== undefined) order.adminNote = String(adminNote).trim().slice(0, 500);
   if (order.status === 'completed') order.paymentStatus = 'paid'; // giao xong là đã thu tiền
   await order.save();

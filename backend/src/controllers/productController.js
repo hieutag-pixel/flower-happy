@@ -192,7 +192,9 @@ exports.createReview = asyncHandler(async (req, res) => {
   const productId = req.params.id;
   const bought = await Order.exists({ user: req.user._id, status: 'completed', 'items.product': productId });
   if (!bought) throw new AppError('Bạn cần mua và nhận hàng thành công trước khi đánh giá sản phẩm này');
-  const { rating, comment } = req.body;
+  const { comment } = req.body;
+  const rating = Number(req.body.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new AppError('Vui lòng chọn số sao (1 đến 5)');
   const review = await Review.findOneAndUpdate(
     { user: req.user._id, product: productId },
     { rating, comment, status: true },

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Icon from '../../components/Icon.jsx';
 import Pagination from '../../components/Pagination.jsx';
 import { toast } from '../../lib/toast.js';
+import { confirmDialog } from '../../lib/dialog.js';
 import { adminApi } from '../adminAuth.js';
 import { Modal, usePageReady } from '../ui.jsx';
 
@@ -31,7 +32,7 @@ export default function Crud({ endpoint, columns, Form, toBody, canDelete = true
     },
   });
   const remove = async (row) => {
-    if (!window.confirm('Bạn chắc chắn muốn xoá?')) return;
+    if (!(await confirmDialog({ title: 'Xoá', message: 'Bạn chắc chắn muốn xoá mục này?', okText: 'Xoá', danger: true }))) return;
     try { const r = await adminApi(`${endpoint}/${row._id}`, { method: 'DELETE' }); toast(r.message); load(filters); }
     catch (e) { toast(e.message, 'err'); }
   };

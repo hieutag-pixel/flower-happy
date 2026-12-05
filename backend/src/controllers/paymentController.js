@@ -11,8 +11,11 @@ const modelOfCode = (code) => (code.startsWith('YC-') ? CustomOrder : Order);
 // Chỉ nhận địa chỉ máy mình hoặc địa chỉ ghi trong CLIENT_URL, để không ai mượn được trang này chuyển khách đi nơi khác.
 const clientOrigin = (req) => {
   const allowed = (process.env.CLIENT_URL || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
-  const origin = String(req.get('origin') || '').replace(/\/$/, '');
-  if (allowed.includes(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+  // Không có Origin (vài trình duyệt/proxy bỏ đi) thì lấy theo Referer
+  let origin = String(req.get('origin') || '').replace(/\/$/, '');
+  if (!origin) { try { origin = new URL(req.get('referer') || '').origin; } catch { origin = ''; } }
+  // Máy mình: localhost, 127.0.0.1 và [::1] (IPv6), cổng bất kỳ
+  if (allowed.includes(origin) || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin)) return origin;
   return allowed[0] || `http://localhost:${process.env.PORT || 5000}`;
 };
 

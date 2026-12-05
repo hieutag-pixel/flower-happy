@@ -4,7 +4,7 @@ const Discount = require('../models/Discount');
 const Cart = require('../models/Cart');
 const { getOrCreateCart, buildCartResponse } = require('./cartController');
 const {
-  AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode, calcShipping, checkDeliveryDate, checkReceiver, checkTimeSlot,
+  AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode, calcShipping, checkDeliveryDate, checkReceiver, checkTimeSlot, applyRefund, withUserLock,
 } = require('../utils/helpers');
 
 // Số lần tài khoản đã dùng một mã (không tính đơn đã huỷ vì huỷ đơn thì hoàn lại lượt)
@@ -102,7 +102,7 @@ exports.myDiscounts = asyncHandler(async (req, res) => {
 });
 
 // POST /api/orders - Đặt hàng từ giỏ
-exports.create = asyncHandler(async (req, res) => {
+exports.create = asyncHandler(withUserLock('order', async (req, res) => {
   const { receiverName, receiverPhone, shippingAddress, deliveryDate, deliveryTimeSlot, cardMessage, note, discountCode } = req.body;
   const paymentMethod = ['BANKING', 'VNPAY'].includes(req.body.paymentMethod) ? req.body.paymentMethod : 'COD';
   checkReceiver(req.body);
@@ -188,7 +188,7 @@ exports.create = asyncHandler(async (req, res) => {
   await Cart.updateOne({ user: req.user._id }, { items: [] });
 
   res.status(201).json({ success: true, message: 'Đặt hàng thành công!', data: order });
-});
+}));
 
 // GET /api/orders/my - Lịch sử đơn hàng của tôi
 exports.myOrders = asyncHandler(async (req, res) => {
@@ -253,8 +253,11 @@ const FLOW = {
 exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
   if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
-  const { status, cancelReason, paymentStatus } = req.body;
+  const { status, cancelReason, paymentStatus, refundStatus } = req.body;
+  const wasCancelled = order.status === 'cancelled';
 
+  // Đơn đã huỷ thì không sửa trạng thái thanh toán nữa (chỉ còn đánh dấu hoàn tiền)
+  if (!wasCancelled && ['unpaid', 'paid'].includes(paymentStatus)) order.paymentStatus = paymentStatus;
   if (status && status !== order.status) {
     if (!FLOW[order.status].includes(status))
       throw new AppError(`Không thể chuyển từ "${order.status}" sang "${status}"`);
@@ -264,7 +267,7 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
       await restock(order);
     }
   }
-  if (paymentStatus) order.paymentStatus = paymentStatus;
+  applyRefund(order, refundStatus);
   // Đơn hoàn thành = đã giao và đã thu tiền (COD thu khi giao, chuyển khoản đã nhận trước) -> luôn là "đã thanh toán"
   if (order.status === 'completed') order.paymentStatus = 'paid';
   await order.save();

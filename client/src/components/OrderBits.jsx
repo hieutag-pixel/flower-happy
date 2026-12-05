@@ -44,7 +44,8 @@ export function StemChanges({ item }) {
 }
 
 // Khung hướng dẫn chuyển khoản. content: nội dung chuyển khoản (mã đơn); amount: số tiền cần chuyển (nếu đã biết)
-export function BankBox({ content, amount }) {
+// contentHint: chưa có mã đơn (đang ở trang thanh toán) thì hiện dòng giải thích thay cho nội dung
+export function BankBox({ content, amount, contentHint }) {
   return (
     <div className="bank-box">
       <b>Thông tin chuyển khoản</b>
@@ -52,7 +53,7 @@ export function BankBox({ content, amount }) {
       <div>Số tài khoản: <b>{BANK_INFO.account}</b></div>
       <div>Chủ tài khoản: <b>{BANK_INFO.owner}</b></div>
       {amount != null && <div>Số tiền: <b>{money(amount)}</b></div>}
-      <div>Nội dung: <b>{content}</b></div>
+      {content ? <div>Nội dung: <b>{content}</b></div> : <div>Nội dung: <i>{contentHint}</i></div>}
       <div className="hint">Cửa hàng xác nhận thanh toán sau khi nhận được tiền.</div>
     </div>
   );

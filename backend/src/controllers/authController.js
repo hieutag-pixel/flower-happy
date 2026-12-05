@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Address = require('../models/Address');
-const { AppError, asyncHandler, isPhone } = require('../utils/helpers');
+const { AppError, asyncHandler, isPhone, passwordError } = require('../utils/helpers');
 
 const signToken = (user) =>
   jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
@@ -13,6 +13,7 @@ exports.register = asyncHandler(async (req, res) => {
   const { fullName, email, password, phone } = req.body;
   if (!fullName || !email || !password) throw new AppError('Vui lòng nhập đủ họ tên, email, mật khẩu');
   if (phone && !isPhone(phone)) throw new AppError('Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)');
+  if (passwordError(password)) throw new AppError(passwordError(password));
   const exists = await User.findOne({ email: String(email).toLowerCase() });
   if (exists) throw new AppError('Email đã được sử dụng');
   const user = await User.create({ fullName, email, password, phone, role: 'client' });
@@ -53,6 +54,8 @@ exports.changePassword = asyncHandler(async (req, res) => {
   if (!currentPassword || !newPassword) throw new AppError('Vui lòng nhập mật khẩu cũ và mới');
   const user = await User.findById(req.user._id).select('+password');
   if (!(await user.comparePassword(currentPassword))) throw new AppError('Mật khẩu hiện tại không đúng');
+  if (passwordError(newPassword)) throw new AppError(passwordError(newPassword));
+  if (currentPassword === newPassword) throw new AppError('Mật khẩu mới phải khác mật khẩu hiện tại');
   user.password = newPassword;
   await user.save();
   res.json({ success: true, message: 'Đổi mật khẩu thành công' });
@@ -64,8 +67,25 @@ exports.listAddresses = asyncHandler(async (req, res) => {
   res.json({ success: true, data });
 });
 
+// So sánh địa chỉ không phân biệt hoa/thường và khoảng trắng thừa
+const norm = (v) => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const findSame = async (userId, body, exceptId) => {
+  const list = await Address.find({ user: userId, ...(exceptId ? { _id: { $ne: exceptId } } : {}) });
+  return list.find((a) => norm(a.receiverName) === norm(body.receiverName) && norm(a.receiverPhone) === norm(body.receiverPhone) && norm(a.detail) === norm(body.detail));
+};
+
 exports.createAddress = asyncHandler(async (req, res) => {
   if (!isPhone(req.body.receiverPhone)) throw new AppError('Số điện thoại người nhận không hợp lệ (10 số, bắt đầu bằng 0)');
+  // Đã có địa chỉ y hệt thì không lưu thêm bản thứ hai (trang thanh toán tích "Lưu địa chỉ" nhiều lần)
+  const same = await findSame(req.user._id, req.body);
+  if (same) {
+    if (req.body.isDefault && !same.isDefault) {
+      await Address.updateMany({ user: req.user._id }, { isDefault: false });
+      same.isDefault = true;
+      await same.save();
+    }
+    return res.json({ success: true, message: 'Địa chỉ này đã có trong sổ địa chỉ', data: same, duplicate: true });
+  }
   const count = await Address.countDocuments({ user: req.user._id });
   const isDefault = count === 0 || !!req.body.isDefault;
   if (isDefault) await Address.updateMany({ user: req.user._id }, { isDefault: false });
@@ -78,6 +98,8 @@ exports.updateAddress = asyncHandler(async (req, res) => {
   if (!addr) throw new AppError('Không tìm thấy địa chỉ', 404);
   if (req.body.receiverPhone !== undefined && !isPhone(req.body.receiverPhone))
     throw new AppError('Số điện thoại người nhận không hợp lệ (10 số, bắt đầu bằng 0)');
+  const merged = { receiverName: addr.receiverName, receiverPhone: addr.receiverPhone, detail: addr.detail, ...req.body };
+  if (await findSame(req.user._id, merged, addr._id)) throw new AppError('Địa chỉ này đã có trong sổ địa chỉ');
   if (req.body.isDefault) await Address.updateMany({ user: req.user._id }, { isDefault: false });
   ['receiverName', 'receiverPhone', 'province', 'ward', 'detail', 'isDefault'].forEach((k) => {
     if (req.body[k] !== undefined) addr[k] = req.body[k];

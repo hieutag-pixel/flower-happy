@@ -38,7 +38,7 @@ discountSchema.methods.calculate = function (subTotal) {
   if (now > this.endDate) throw new Error('Mã giảm giá đã hết hạn');
   if (this.usedCount >= this.maxUsage) throw new Error('Mã giảm giá đã hết lượt sử dụng');
   if (subTotal < this.minOrder)
-    throw new Error(`Đơn tối thiểu ${this.minOrder.toLocaleString('vi-VN')}đ để dùng mã này`);
+    throw new Error(`Mã này dùng cho đơn từ ${this.minOrder.toLocaleString('vi-VN')}đ. Bạn cần mua thêm ${(this.minOrder - subTotal).toLocaleString('vi-VN')}đ`);
 
   let amount = this.type === 'percentage' ? Math.round((subTotal * this.value) / 100) : this.value;
   if (this.type === 'percentage' && this.maxDiscount) amount = Math.min(amount, this.maxDiscount);

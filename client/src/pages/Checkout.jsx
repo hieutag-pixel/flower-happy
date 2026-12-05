@@ -1,5 +1,5 @@
 // Thanh toán: thông tin người nhận (tự điền từ sổ địa chỉ), ngày giờ giao, thiệp, mã giảm giá, COD / chuyển khoản / VNPay
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BankBox, TIME_SLOTS, VariantInfo, VnpayOption, localDate } from '../components/OrderBits.jsx';
 import { useCart } from '../context/CartContext.jsx';
@@ -8,7 +8,7 @@ import { fmtDate, money } from '../lib/format.js';
 import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { PATHS } from '../paths.js';
-import { validateForm } from '../lib/formMessage.js';
+import { validateForm, fieldError } from '../lib/formMessage.js';
 import { payWithVnpay } from '../lib/vnpay.js';
 
 // Địa chỉ cũ lưu tách phường/tỉnh, địa chỉ mới chỉ có 1 dòng -> ghép những phần có dữ liệu
@@ -47,8 +47,8 @@ function Vouchers({ list, applied, onUse }) {
                       {!v.eligible && <div className="composition need">Mua thêm {money(v.missing)}</div>}
                     </div>
                     {on
-                      ? <button type="button" className="btn btn-outline btn-sm" onClick={() => onUse('')}>Bỏ mã</button>
-                      : <button type="button" className="btn btn-sm" disabled={!v.eligible} onClick={() => onUse(v.code)}>Dùng</button>}
+                      ? <button type="button" className="btn btn-outline btn-sm" onClick={() => onUse('')} aria-label={`Bỏ mã ${v.code}`}>Bỏ mã</button>
+                      : <button type="button" className="btn btn-sm" disabled={!v.eligible} onClick={() => onUse(v.code)} aria-label={`Dùng mã ${v.code}`}>Dùng</button>}
                   </div>
                 );
               })}
@@ -76,6 +76,8 @@ export default function Checkout() {
   const [totals, setTotals] = useState(null);
   const [vouchers, setVouchers] = useState([]);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false); // chặn gửi hai lần liền trước khi nút kịp bị khoá
+  const [codeError, setCodeError] = useState('');
   const [savedAddr, setSavedAddr] = useState(null); // địa chỉ vừa lưu, để đặt lại khi lỗi không lưu trùng
 
   // Tính tiền với mã đang thử. Lỗi (mã sai) thì ném ra để applyCode trả ô nhập về mã cũ
@@ -114,7 +116,7 @@ export default function Checkout() {
   // ô trống khi đang có mã thì hiểu là bỏ mã; gõ lại đúng mã đang dùng thì chỉ báo lại
   const applyTyped = () => {
     const code = codeInput.trim().toUpperCase();
-    if (!code && !applied) { toast('Vui lòng nhập mã giảm giá', 'err'); document.getElementById('discountCode')?.focus(); return; }
+    if (!code && !applied) { setCodeError('Vui lòng nhập mã giảm giá'); document.getElementById('discountCode')?.focus(); return; }
     if (code && code === applied) { toast(`Mã ${code} đang được áp dụng`); return; }
     applyCode(code);
   };
@@ -125,14 +127,21 @@ export default function Checkout() {
       await refreshTotals(code);
       setApplied(code);
       setCodeInput(code);
+      setCodeError('');
       toast(code ? `Đã áp dụng mã ${code}` : 'Đã bỏ mã giảm giá');
-    } catch (e) { setCodeInput(applied); toast(e.message, 'err'); } // mã lỗi: trả ô nhập về mã đang áp dụng
+    } catch (e) {
+      // Mã lỗi: báo ngay dưới ô mã (giữ chữ khách vừa gõ để sửa), tổng tiền vẫn theo mã đang áp dụng
+      setCodeError(code ? `${code}: ${e.message}` : e.message);
+      document.getElementById('discountCode')?.focus();
+    }
   };
 
   const onSubmit = async (e) => {
     e.preventDefault();
-    if (!validateForm(e.currentTarget)) return;
-    const f = Object.fromEntries(new FormData(e.currentTarget));
+    if (submitting.current) return;
+    const form = e.currentTarget;
+    if (!validateForm(form)) return;
+    const f = Object.fromEntries(new FormData(form));
     const detail = receiver.detail.trim(); // một ô địa chỉ duy nhất, không tách phường/xã, tỉnh/thành
     const body = {
       receiverName: receiver.receiverName,
@@ -145,6 +154,7 @@ export default function Checkout() {
       paymentMethod: payment,
       discountCode: applied,
     };
+    submitting.current = true;
     setBusy(true);
     try {
       // Địa chỉ mới -> lưu vào sổ địa chỉ (địa chỉ đầu tiên tự thành mặc định), lần sau tự điền
@@ -162,7 +172,16 @@ export default function Checkout() {
         try { await payWithVnpay('shop', data._id); return; } catch (err) { toast(err.message, 'err'); }
       } else toast('Đặt hàng thành công!');
       setTimeout(() => navigate(`${PATHS.orders}?new=${encodeURIComponent(data.code)}`), 900);
-    } catch (err) { toast(err.message, 'err'); setBusy(false); }
+    } catch (err) {
+      // Lỗi từ server: gắn vào ô liên quan nếu đoán được, không thì báo chung
+      const m = err.message;
+      const field = /điện thoại/i.test(m) ? 'receiverPhone' : /ngày giao/i.test(m) ? 'deliveryDate' : /khung giờ/i.test(m) ? 'deliveryTimeSlot' : /người nhận|địa chỉ/i.test(m) ? 'detail' : null;
+      if (field) fieldError(form, field, m);
+      else if (/mã giảm giá|mã này/i.test(m)) { setCodeError(m); toast(m, 'err'); }
+      else toast(m, 'err');
+      submitting.current = false;
+      setBusy(false);
+    }
   };
 
   const set = (k) => (e) => setReceiver((r) => ({ ...r, [k]: e.target.value }));
@@ -209,7 +228,7 @@ export default function Checkout() {
           <label style={{ fontWeight: 400 }}><input type="radio" name="paymentMethod" value="COD" checked={payment === 'COD'} onChange={() => setPayment('COD')} style={{ width: 'auto' }} /> Thanh toán khi nhận hàng (COD)</label>
           <label style={{ fontWeight: 400 }}><input type="radio" name="paymentMethod" value="BANKING" checked={payment === 'BANKING'} onChange={() => setPayment('BANKING')} style={{ width: 'auto' }} /> Chuyển khoản ngân hàng <span className="muted">(cửa hàng xác nhận thủ công)</span></label>
           <VnpayOption checked={payment === 'VNPAY'} onChange={() => setPayment('VNPAY')} />
-          {payment === 'BANKING' && <BankBox content="Mã đơn hàng (hiện ở trang Đơn hàng của tôi sau khi đặt)" />}
+          {payment === 'BANKING' && <BankBox amount={totals?.total} contentHint="Mã đơn hàng (dạng FH-ngàythángnăm-số), hiện ngay sau khi bạn bấm Đặt hàng" />}
         </div>
         <div className="panel">
           <h3>Đơn hàng</h3>
@@ -221,10 +240,14 @@ export default function Checkout() {
               </div>
             ))}
           </div>
-          <div className="field" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-            <input id="discountCode" placeholder="Mã giảm giá" aria-label="Mã giảm giá" autoComplete="off" spellCheck={false} style={{ textTransform: 'uppercase' }} value={codeInput} onChange={(e) => setCodeInput(e.target.value)} />
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <input id="discountCode" placeholder="Mã giảm giá" aria-label="Mã giảm giá" autoComplete="off" spellCheck={false} style={{ textTransform: 'uppercase' }}
+              value={codeInput} aria-invalid={codeError ? 'true' : undefined} aria-describedby={codeError ? 'discountCode-err' : undefined}
+              onChange={(e) => { setCodeInput(e.target.value); setCodeError(''); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyTyped(); } }} />
             <button type="button" id="applyCode" className="btn btn-outline btn-sm" onClick={applyTyped}>Áp dụng</button>
           </div>
+          {codeError && <p id="discountCode-err" className="field-msg err" role="alert">{codeError}</p>}
           <Vouchers list={vouchers} applied={applied} onUse={applyCode} />
           <div className="summary-line"><span>Tạm tính</span><span>{totals ? money(totals.subTotal) : ''}</span></div>
           <div className="summary-line"><span>Phí giao hàng</span><span>{totals ? (totals.shippingFee ? money(totals.shippingFee) : 'Miễn phí') : ''}</span></div>

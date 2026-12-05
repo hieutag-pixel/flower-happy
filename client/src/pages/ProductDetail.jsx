@@ -9,6 +9,7 @@ import { api } from '../lib/api.js';
 import { fmtDate, money, moneySigned, stars } from '../lib/format.js';
 import { useCustomer, useGoLogin, useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
+import { validateForm } from '../lib/formMessage.js';
 import { PATHS } from '../paths.js';
 
 function Reviews({ productId, reload }) {
@@ -41,6 +42,7 @@ function ReviewForm({ productId, onDone }) {
   const onSubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
+    if (!validateForm(form)) return;
     const f = new FormData(form);
     setBusy(true);
     try {
@@ -52,10 +54,12 @@ function ReviewForm({ productId, onDone }) {
     setBusy(false);
   };
   return (
-    <form onSubmit={onSubmit}>
+    <form onSubmit={onSubmit} noValidate>
       <div className="field">
         <label htmlFor="rv-rating">Số sao</label>
-        <select id="rv-rating" name="rating" defaultValue="5">
+        {/* Không chọn sẵn 5 sao: khách phải tự chọn */}
+        <select id="rv-rating" name="rating" defaultValue="" required>
+          <option value="" disabled>-- Chọn số sao --</option>
           <option value="5">★★★★★ Tuyệt vời</option><option value="4">★★★★ Tốt</option><option value="3">★★★ Bình thường</option>
           <option value="2">★★ Chưa tốt</option><option value="1">★ Tệ</option>
         </select>
@@ -177,7 +181,9 @@ export default function ProductDetail() {
           <img className="main" src={images[mainImg]?.url || product.thumbnail} alt={product.name} />
           <div className="thumbs">
             {images.map((im, i) => (
-              <img key={im.url + i} src={im.url} className={i === mainImg ? 'active' : ''} alt="" onClick={() => setMainImg(i)} />
+              <button key={im.url + i} type="button" className={`thumb-btn${i === mainImg ? ' active' : ''}`} aria-label={`Xem ảnh ${i + 1} của ${product.name}`} aria-pressed={i === mainImg} onClick={() => setMainImg(i)}>
+                <img src={im.url} alt="" width="76" height="90" />
+              </button>
             ))}
           </div>
         </div>
@@ -190,7 +196,7 @@ export default function ProductDetail() {
           </p>
           <div className="price">{money(Math.max(product.price + adjust, 0))}{onSale && <del>{money(product.originalPrice + adjust)}</del>}</div>
           <div className="adjust-line">
-            {adjust ? <>Điều chỉnh: <b>{moneySigned(adjust)}</b> so với mẫu gốc <a href="#" onClick={(e) => { e.preventDefault(); resetStems(); }}>Đặt lại</a></> : null}
+            {adjust ? <>Điều chỉnh: <b>{moneySigned(adjust)}</b> so với mẫu gốc <button type="button" className="link" onClick={resetStems}>Đặt lại về mẫu gốc</button></> : null}
           </div>
           <p>{product.description}</p>
           <h4>Thành phần</h4>

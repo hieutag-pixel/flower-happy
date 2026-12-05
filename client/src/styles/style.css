@@ -40,6 +40,9 @@ label { display: block; font-weight: 500; font-size: 14px; margin-bottom: 4px; }
 input, select, textarea { width: 100%; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 10px; font: 15px var(--font-body); background: #fff; color: var(--ink); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
 .field { margin-bottom: 14px; }
+/* Lỗi hiện ngay dưới ô nhập (lib/formMessage.js đặt data-error) */
+.field[data-error]::after { content: attr(data-error); display: block; margin-top: 6px; color: var(--danger); font-size: 13px; line-height: 1.4; }
+.field [aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(179, 38, 30, .12); }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
 /* Header */
@@ -143,6 +146,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .gallery .thumbs { display: flex; gap: 10px; margin-top: 12px; }
 .gallery .thumbs img { width: 76px; height: 90px; object-fit: cover; border-radius: 10px; cursor: pointer; border: 2px solid transparent; }
 .gallery .thumbs img.active { border-color: var(--gold); }
+.gallery .thumbs .thumb-btn { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; }
+.gallery .thumbs .thumb-btn img { display: block; }
+.gallery .thumbs .thumb-btn.active img { border-color: var(--gold); }
+.gallery .thumbs .thumb-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .detail h1 { font-size: 36px; }
 .detail .price { font-size: 26px; }
 .qty { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; overflow: hidden; }
@@ -414,7 +421,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .star-pick { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; }
 .star-pick { position: relative; }
 .star-pick input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.star-pick label { font-size: 26px; line-height: 1; color: var(--line); cursor: pointer; margin: 0; padding: 2px; }
+.star-pick label { font-size: 28px; line-height: 1; color: var(--line); cursor: pointer; margin: 0; padding: 6px 4px; min-width: 40px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .star-pick input:checked ~ label, .star-pick label:hover, .star-pick label:hover ~ label { color: var(--gold); }
 .star-pick input:focus-visible + label { outline: 2px solid var(--gold); outline-offset: 1px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .custom-hint:hover .hand { animation: none; } }
@@ -465,3 +472,69 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .vnp-card .btn-outline:hover { background: #0b4ea2; color: #fff; }
 .vnp-actions { display: grid; gap: 10px; margin-top: 14px; }
 .vnp-error { color: var(--danger); font-size: 14px; }
+
+/* Hộp thoại xác nhận trong trang (components/DialogHost.jsx) */
+.dialog-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgba(30, 20, 15, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.dialog { background: #fff; border-radius: 14px; box-shadow: var(--shadow); width: 100%; max-width: 420px; padding: 22px; }
+.dialog h3 { margin: 0 0 8px; }
+.dialog-msg { margin: 0 0 14px; color: var(--ink); line-height: 1.5; white-space: pre-line; }
+.dialog textarea { width: 100%; margin-bottom: 14px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.dialog-actions .btn { min-height: 44px; }
+
+/* Sổ địa chỉ (trang Tài khoản) */
+.addr-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+.addr-card.editing { border-color: var(--brown); box-shadow: 0 0 0 2px rgba(0,0,0,.04); }
+.addr-actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+.check-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; min-height: 44px; cursor: pointer; }
+.check-label input { width: 20px; height: 20px; margin: 0; }
+
+/* Chọn sao khi đánh giá: chưa chọn mà bấm Gửi thì viền đỏ + dòng nhắc */
+.star-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.star-pick.invalid { outline: 2px solid var(--danger); outline-offset: 2px; border-radius: 8px; }
+.star-hint { font-size: 14px; }
+.star-hint.err { color: var(--danger); font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Ô radio/checkbox kèm chữ (hình thức thanh toán...): cả dòng là vùng bấm, cao tối thiểu 44px */
+label:has(> input[type="radio"]), label:has(> input[type="checkbox"]) { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+label:has(> input[type="radio"]) > input, label:has(> input[type="checkbox"]) > input { width: 20px !important; height: 20px; margin: 0; flex: none; accent-color: var(--brown); }
+
+/* Điện thoại: vùng bấm tối thiểu 44px cho nút biểu tượng, menu, chip, link chân trang, tên sản phẩm */
+@media (max-width: 800px) {
+  .menu-toggle, .header-actions .icon-link { min-width: 44px; min-height: 44px; }
+  .header-actions { gap: 4px; }
+  .header-actions .badge { top: 3px; right: 1px; }
+  .user-trigger { min-height: 44px; }
+  .nav a { padding: 12px 0; min-height: 44px; display: flex; align-items: center; }
+  .dropdown a, .dropdown button { padding: 12px; min-height: 44px; }
+  .chip { min-height: 44px; }
+  .card a:has(> h3) { display: flex; align-items: center; min-height: 44px; }
+  .card .actions .btn, .btn-sm, .seg button { min-height: 44px; }
+  .footer a { padding: 12px 0; }
+  .footer .contact li { padding: 0; min-height: 44px; }
+  .footer .contact li > a { padding: 12px 0; }
+  .footer .admin-link { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Dòng báo lỗi đặt riêng dưới một ô (ví dụ ô mã giảm giá) */
+.field-msg { margin: 6px 0 0; font-size: 13px; line-height: 1.4; }
+.field-msg.err { color: var(--danger); }
+input[aria-invalid="true"] { border-color: var(--danger); }
+.grid > .empty { grid-column: 1 / -1; }
+
+/* Khung nhắc nhở (ví dụ: phiên đăng nhập hết hạn) */
+.notice { background: #fff4e5; border: 1px solid #f0c48a; color: #6b4210; border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.5; }
+
+/* Nhìn thấy con trỏ bàn phím ở mọi nút/link */
+a:focus-visible, button:focus-visible, [role="radio"]:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.star-pick input:focus-visible + label { outline: 3px solid var(--gold); outline-offset: 1px; border-radius: 6px; }
+
+/* Điện thoại (bổ sung): nút, ô nhập, thẻ danh mục, link trong tab đánh giá đều cao tối thiểu 44px */
+@media (max-width: 800px) {
+  .btn, input:not([type="radio"]):not([type="checkbox"]), select { min-height: 44px; }
+  .detail .tag { display: inline-flex; align-items: center; min-height: 44px; padding-top: 0; padding-bottom: 0; }
+  .review-body > a { display: inline-flex; align-items: center; min-height: 44px; }
+  button.link { min-height: 44px; }
+  .stem-ctrl input { min-height: 44px; }
+}

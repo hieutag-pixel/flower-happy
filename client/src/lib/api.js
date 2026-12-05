@@ -37,14 +37,30 @@ export async function requestApi(auth, path, opts = {}, onUnauthorized) {
   }
   const json = await res.json().catch(() => ({ success: false, message: 'Máy chủ trả về dữ liệu không hợp lệ' }));
   if (onUnauthorized && auth && auth.token) onUnauthorized(res.status);
-  if (!res.ok || json.success === false) throw new Error(json.message || `Lỗi ${res.status}`);
+  if (!res.ok || json.success === false) {
+    const err = new Error(json.message || `Lỗi ${res.status}`);
+    err.status = res.status; // để trang phân biệt 404 (không có) với lỗi khác
+    throw err;
+  }
   return json;
 }
 
 // Gọi API phía khách: api('/products'), api('/cart/items', { method: 'POST', body: {...} }).
-// Token khách hết hạn (401) thì đăng xuất và về trang chủ, giống bản cũ.
+// Token khách hết hạn (401): đăng xuất, chuyển sang trang đăng nhập kèm lời nhắn "phiên đã hết hạn",
+// đăng nhập lại xong quay về đúng trang đang xem.
+export const SESSION_EXPIRED_KEY = 'fh_session_expired';
 export function api(path, opts = {}) {
   return requestApi(customerAuth, path, opts, (status) => {
-    if (status === 401) { customerAuth.clear(); window.location.assign('/'); }
+    if (status !== 401) return;
+    // Xoá phiên thẳng trong localStorage (không qua customerAuth.clear) để React không tự chuyển trang trước;
+    // trang tải lại ngay bên dưới sẽ đọc phiên trống.
+    try {
+      sessionStorage.setItem(SESSION_EXPIRED_KEY, '1');
+      localStorage.removeItem('fh_token');
+      localStorage.removeItem('fh_user');
+    } catch { customerAuth.clear(); }
+    const here = window.location.pathname + window.location.search;
+    const next = here.startsWith('/dang-nhap') || here.startsWith('/dang-ky') ? '' : `?next=${encodeURIComponent(here)}`;
+    window.location.assign(`/dang-nhap${next}`);
   });
 }

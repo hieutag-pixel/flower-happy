@@ -87,6 +87,14 @@ const checkTimeSlot = (slot) => {
 // Số điện thoại Việt Nam: 10 số, bắt đầu bằng 0
 const isPhone = (v) => /^0\d{9}$/.test(String(v || '').trim());
 
+// Mật khẩu: tối thiểu 8 ký tự, có ít nhất 1 chữ cái và 1 chữ số (trả về câu báo lỗi, hoặc '' nếu đạt)
+const PASSWORD_RULE = 'Mật khẩu cần ít nhất 8 ký tự, gồm cả chữ và số';
+const passwordError = (v) => {
+  const s = String(v || '');
+  if (s.length < 8 || !/[A-Za-z]/.test(s) || !/\d/.test(s)) return PASSWORD_RULE;
+  return '';
+};
+
 // Thông tin người nhận: đủ tên, SĐT 10 số bắt đầu bằng 0, địa chỉ
 const checkReceiver = ({ receiverName, receiverPhone, shippingAddress }) => {
   if (!String(receiverName || '').trim() || !String(receiverPhone || '').trim() || !String(shippingAddress || '').trim())
@@ -94,7 +102,29 @@ const checkReceiver = ({ receiverName, receiverPhone, shippingAddress }) => {
   if (!/^0\d{9}$/.test(String(receiverPhone).trim())) throw new AppError('Số điện thoại người nhận không hợp lệ (10 số, bắt đầu bằng 0)');
 };
 
+// Đơn đã thu tiền mà bị huỷ -> chờ hoàn tiền; admin đánh dấu "đã hoàn" khi trả lại tiền cho khách
+const applyRefund = (order, refundStatus) => {
+  if (order.status !== 'cancelled' || order.paymentStatus !== 'paid') return;
+  if (refundStatus === 'done' && order.refundStatus !== 'done') { order.refundStatus = 'done'; order.refundedAt = new Date(); }
+  else if (refundStatus === 'pending' || order.refundStatus === 'none' || !order.refundStatus) { order.refundStatus = 'pending'; order.refundedAt = undefined; }
+};
+
+// Mỗi tài khoản chỉ chạy một yêu cầu đặt đơn tại một thời điểm: bấm "Đặt hàng" hai lần liền
+// (hoặc mạng chậm gửi lại) thì yêu cầu thứ hai bị từ chối thay vì tạo đơn thứ hai.
+const runningLocks = new Set();
+const withUserLock = (name, fn) => async (req, res, next) => {
+  const key = `${name}:${req.user?._id}`;
+  if (runningLocks.has(key)) throw new AppError('Đơn của bạn đang được xử lý, vui lòng đợi giây lát', 429);
+  runningLocks.add(key);
+  try {
+    return await fn(req, res, next);
+  } finally {
+    runningLocks.delete(key);
+  }
+};
+
 module.exports = {
   AppError, asyncHandler, slugify, escapeRegex, getPaging, orderCodePrefix, orderCode, viSearchRegex,
   shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver, isPhone, TIME_SLOTS, checkTimeSlot,
+  PASSWORD_RULE, passwordError, applyRefund, withUserLock,
 };

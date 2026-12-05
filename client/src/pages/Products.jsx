@@ -69,6 +69,10 @@ export default function Products() {
     Object.entries(changes).forEach(([k, v]) => (v && !(k === 'page' && v === 1) && !(k === 'sort' && v === 'newest') ? next.set(k, v) : next.delete(k)));
     return next;
   };
+  const buildSearchHref = (changes) => {
+    const q = buildSearch(params, changes).toString();
+    return q ? `${PATHS.products}?${q}` : PATHS.products;
+  };
   const hrefFor = (key) => (slug) => {
     const q = buildSearch(params, { [key]: slug }).toString();
     return q ? `${PATHS.products}?${q}` : PATHS.products;
@@ -116,6 +120,13 @@ export default function Products() {
     return () => { alive = false; };
   }, [query, categories, legacyStyle]);
 
+  // Trang vượt quá số trang (gõ tay ?page=99 hoặc bộ lọc làm ít kết quả đi): chuyển về trang cuối có sản phẩm
+  const lastPage = result.pagination?.totalPages || 0;
+  useEffect(() => {
+    if (!result.loading && lastPage && filters.page > lastPage) update({ page: lastPage });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result.loading, lastPage, filters.page]);
+
   const applyPrice = () => {
     if (Number(minPrice) < 0 || Number(maxPrice) < 0) return toast('Giá không được là số âm', 'err');
     if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) return toast('Giá "Từ" phải nhỏ hơn hoặc bằng giá "Đến"', 'err');
@@ -155,12 +166,23 @@ export default function Products() {
             {SORTS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
           </select>
         </div>
-        <p className="muted">{result.pagination ? `${result.pagination.total} sản phẩm` : ''}</p>
+        <p className="muted">{result.pagination && result.items.length ? `${result.pagination.total} sản phẩm` : ''}</p>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' }}>
           {result.loading ? <p className="muted">Đang tải…</p>
             : result.error ? <div className="empty">{result.error}</div>
             : result.items.length ? result.items.map((p) => <ProductCard key={p._id} product={p} />)
-            : <div className="empty">Không tìm thấy sản phẩm phù hợp</div>}
+            : (
+              <div className="empty">
+                <p style={{ margin: '0 0 6px' }}><b>Không tìm thấy sản phẩm phù hợp</b></p>
+                <p className="muted" style={{ margin: '0 0 14px' }}>
+                  {filters.q ? <>Không có sản phẩm nào khớp “{filters.q}”{activeCount ? ' với bộ lọc đang chọn' : ''}. Thử từ khoá ngắn hơn, ví dụ “hồng”, “hướng dương”.</> : 'Thử bỏ bớt bộ lọc hoặc đổi khoảng giá.'}
+                </p>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                  {filters.q && <Link className="btn btn-outline btn-sm" to={buildSearchHref({ q: '' })} replace>Xoá từ khoá “{filters.q}”</Link>}
+                  {activeCount > 0 && <Link className="btn btn-sm" to={PATHS.products} replace>Xem tất cả sản phẩm</Link>}
+                </div>
+              </div>
+            )}
         </div>
         {!result.loading && result.pagination && (
           <Pagination

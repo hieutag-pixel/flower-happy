@@ -11,7 +11,7 @@ import { api } from '../lib/api.js';
 import { money } from '../lib/format.js';
 import { useCustomer, useGoLogin, useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
-import { viMessage } from '../lib/formMessage.js';
+import { viMessage, showFieldError, fieldError } from '../lib/formMessage.js';
 import { PATHS } from '../paths.js';
 import { payWithVnpay } from '../lib/vnpay.js';
 
@@ -72,6 +72,7 @@ export default function CustomOrder() {
   const [receiver, setReceiver] = useState({ receiverName: '', receiverPhone: '', shippingAddress: '' });
   const [payment, setPayment] = useState('COD');
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false); // chặn gửi hai lần liền trước khi nút kịp bị khoá
   const formRef = useRef(null);
   const stylesRef = useRef(null);
   const flowersRef = useRef(null);
@@ -163,13 +164,14 @@ export default function CustomOrder() {
 
   const onSubmit = async (e) => {
     e.preventDefault();
+    if (submitting.current) return;
     if (!token) { saveDraft(); goLogin(); return; }
     const c = calc;
     if (!c.style) { toast('Vui lòng chọn kiểu dáng', 'err'); stylesRef.current?.scrollIntoView({ block: 'center' }); return; }
     if (!c.lines.length) { toast('Vui lòng chọn ít nhất một loại hoa', 'err'); flowersRef.current?.scrollIntoView({ block: 'center' }); return; }
     const form = formRef.current;
     const bad = [...form.querySelectorAll('[required]')].find((i) => !i.checkValidity());
-    if (bad) { toast(viMessage(bad), 'err'); bad.focus(); return; }
+    if (bad) { const msg = viMessage(bad); showFieldError(bad, msg); toast(msg, 'err'); bad.focus(); return; }
     const f = new FormData(form);
     const body = {
       style,
@@ -183,6 +185,7 @@ export default function CustomOrder() {
       cardMessage,
       paymentMethod: payment,
     };
+    submitting.current = true;
     setBusy(true);
     try {
       const { data } = await api('/custom-orders', { method: 'POST', body });
@@ -191,7 +194,14 @@ export default function CustomOrder() {
         try { await payWithVnpay('custom', data._id); return; } catch (err) { toast(err.message, 'err'); }
       } else toast('Đã gửi đơn. Cửa hàng sẽ gọi xác nhận sớm');
       setTimeout(() => navigate(`${PATHS.orders}?type=custom&new=${encodeURIComponent(data.code)}`), 900);
-    } catch (err) { toast(err.message, 'err'); setBusy(false); }
+    } catch (err) {
+      const m = err.message;
+      const field = /điện thoại/i.test(m) ? 'receiverPhone' : /ngày giao/i.test(m) ? 'deliveryDate' : /khung giờ/i.test(m) ? 'deliveryTimeSlot' : /người nhận/i.test(m) ? 'receiverName' : null;
+      if (field && form.elements.namedItem(field)) fieldError(form, field, m);
+      else toast(m, 'err');
+      submitting.current = false;
+      setBusy(false);
+    }
   };
 
   const setR = (k) => (e) => setReceiver((r) => ({ ...r, [k]: e.target.value }));

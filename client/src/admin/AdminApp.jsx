@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import OrdersAdmin from './pages/OrdersAdmin.jsx';
 import ProductsAdmin from './pages/ProductsAdmin.jsx';
 import UsersAdmin from './pages/UsersAdmin.jsx';
+import ReviewsAdmin from './pages/ReviewsAdmin.jsx';
 
 export default function AdminApp() {
   return (
@@ -26,6 +27,7 @@ export default function AdminApp() {
         <Route path="mau-sac" element={<ColorsAdmin />} />
         <Route path="ma-giam-gia" element={<DiscountsAdmin />} />
         <Route path="nguoi-dung" element={<UsersAdmin />} />
+        <Route path="danh-gia" element={<ReviewsAdmin />} />
         <Route path="bai-viet" element={<PostsAdmin />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>

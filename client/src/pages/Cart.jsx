@@ -7,10 +7,13 @@ import { api } from '../lib/api.js';
 import { money } from '../lib/format.js';
 import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
+import { confirmDialog } from '../lib/dialog.js';
 import { PATHS } from '../paths.js';
 
 // max: số tối đa dòng này được đặt = tồn kho trừ các dòng khác cùng sản phẩm (khác số cành)
 function CartRow({ item: i, max, onChange }) {
+  // Tên kèm loại (mẫu gốc / mẫu tuỳ chỉnh) để biết đang bỏ dòng nào khi cùng sản phẩm có nhiều dòng
+  const label = i.variantLabel ? `${i.product.name} (${i.variantLabel})` : i.product.name;
   const [q, setQ] = useState(String(i.quantity));
   useEffect(() => setQ(String(i.quantity)), [i.quantity]);
   const atMax = i.quantity >= max;
@@ -22,13 +25,14 @@ function CartRow({ item: i, max, onChange }) {
   const remove = async () => {
     try {
       const { data } = await api(`/cart/items/${i._id}`, { method: 'DELETE' });
-      toast(`Đã bỏ "${i.product.name}" khỏi giỏ hàng`);
+      toast(`Đã bỏ "${label}" khỏi giỏ hàng`);
       onChange(data, true);
     } catch (e) { toast(e.message, 'err'); }
   };
   // Giảm về 0 nghĩa là bỏ sản phẩm: hỏi khách trước cho chắc
-  const askRemove = () => {
-    if (window.confirm(`Số lượng về 0 sẽ bỏ "${i.product.name}" khỏi giỏ hàng. Bạn chắc chắn chứ?`)) remove();
+  const askRemove = async () => {
+    const ok = await confirmDialog({ title: 'Bỏ sản phẩm', message: `Số lượng về 0 sẽ bỏ "${label}" khỏi giỏ hàng. Bạn chắc chắn chứ?`, okText: 'Bỏ khỏi giỏ', cancelText: 'Giữ lại', danger: true });
+    if (ok) remove();
     else setQ(String(i.quantity));
   };
   const commit = () => {
@@ -44,7 +48,7 @@ function CartRow({ item: i, max, onChange }) {
     <tr>
       <td>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <img src={i.product.thumbnail} alt="" />
+          <img src={i.product.thumbnail} alt="" width="64" height="64" />
           <div>
             <Link to={PATHS.product(i.product.slug)}><b>{i.product.name}</b></Link>
             <VariantInfo item={i} />
@@ -55,14 +59,14 @@ function CartRow({ item: i, max, onChange }) {
       <td>{money(i.unitPrice)}{!!i.adjustAmount && <div className="hint">Giá gốc {money(i.price)}</div>}</td>
       <td>
         <div className="qty">
-          <button type="button" className="dec" aria-label="Giảm số lượng" title={i.quantity > 1 ? '' : 'Bỏ sản phẩm khỏi giỏ'} onClick={() => (i.quantity > 1 ? update(i.quantity - 1) : askRemove())}>−</button>
-          <input className="q" type="number" min="0" max={max} value={q} aria-label="Số lượng" onChange={(e) => setQ(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
-          <button type="button" className="inc" aria-label="Tăng số lượng" disabled={atMax} title={atMax ? 'Đã đạt số lượng tối đa còn trong kho' : ''} onClick={() => update(i.quantity + 1)}>+</button>
+          <button type="button" className="dec" aria-label={`Giảm số lượng ${label}`} title={i.quantity > 1 ? '' : 'Bỏ sản phẩm khỏi giỏ'} onClick={() => (i.quantity > 1 ? update(i.quantity - 1) : askRemove())}>−</button>
+          <input className="q" type="number" min="0" max={max} value={q} aria-label={`Số lượng ${label}`} onChange={(e) => setQ(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+          <button type="button" className="inc" aria-label={`Tăng số lượng ${label}`} disabled={atMax} title={atMax ? 'Đã đạt số lượng tối đa còn trong kho' : ''} onClick={() => update(i.quantity + 1)}>+</button>
         </div>
         {atMax && <div className="qty-note">Đã đạt số lượng tối đa (còn {max} sản phẩm)</div>}
       </td>
       <td><b>{money(i.lineTotal)}</b></td>
-      <td><button type="button" className="btn btn-outline btn-sm del" onClick={remove}>Xoá</button></td>
+      <td><button type="button" className="btn btn-outline btn-sm del" onClick={remove} aria-label={`Xoá ${label} khỏi giỏ hàng`}>Xoá</button></td>
     </tr>
   );
 }

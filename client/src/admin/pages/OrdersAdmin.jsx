@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Pagination from '../../components/Pagination.jsx';
 import { StemChanges, VnpayPaid } from '../../components/OrderBits.jsx';
-import { CUSTOM_STATUS, ORDER_STATUS, PAYMENT, customFlowersText, fmtDate, fmtDateTime, money } from '../../lib/format.js';
+import { CUSTOM_STATUS, ORDER_STATUS, PAYMENT, customFlowersText, fmtDate, fmtDateTime, money, payState } from '../../lib/format.js';
 import { toast } from '../../lib/toast.js';
 import { useMenuCounts } from '../AdminLayout.jsx';
 import { adminApi } from '../adminAuth.js';
@@ -31,6 +31,23 @@ function NextStatus({ next, labels }) {
     </div>
   );
 }
+
+// Đơn đã thanh toán rồi bị huỷ: cửa hàng cần hoàn tiền cho khách, đánh dấu khi đã hoàn
+function RefundBox({ o }) {
+  if (o.status !== 'cancelled' || o.paymentStatus !== 'paid') return null;
+  return (
+    <div className="field">
+      <p><b>Thanh toán:</b> {PAYMENT[o.paymentMethod]} – khách đã trả {money(o.total)}, đơn đã huỷ.{' '}
+        {o.refundStatus === 'done'
+          ? <span className="status completed">Đã hoàn tiền{o.refundedAt ? ` lúc ${fmtDateTime(o.refundedAt)}` : ''}</span>
+          : <span className="status pending">Chờ hoàn tiền</span>}
+      </p>
+      <input type="hidden" name="refundField" value="1" />
+      <Check name="refunded" label="Đã hoàn tiền cho khách" defaultChecked={o.refundStatus === 'done'} />
+    </div>
+  );
+}
+const needsRefundForm = (o) => o.status === 'cancelled' && o.paymentStatus === 'paid';
 
 function People({ o, custom }) {
   return (
@@ -70,7 +87,7 @@ function ShopDetail({ o }) {
       <VnpayPaid o={o} />
       {done
         ? <p><b>Thanh toán:</b> {PAYMENT[o.paymentMethod]} – <span className="status completed">Đã thanh toán</span></p>
-        : <Check name="paid" label="Đã thanh toán" defaultChecked={o.paymentStatus === 'paid'} />}
+        : o.status === 'cancelled' ? <RefundBox o={o} /> : <Check name="paid" label="Đã thanh toán" defaultChecked={o.paymentStatus === 'paid'} />}
     </>
   );
 }
@@ -105,7 +122,7 @@ function CustomDetail({ o }) {
       <VnpayPaid o={o} />
       {done
         ? <p><b>Thanh toán:</b> {PAYMENT[o.paymentMethod]} – <span className="status completed">Đã thanh toán</span></p>
-        : o.status === 'cancelled' ? null : <Check name="paid" label="Đã thanh toán" defaultChecked={o.paymentStatus === 'paid'} />}
+        : o.status === 'cancelled' ? <RefundBox o={o} /> : <Check name="paid" label="Đã thanh toán" defaultChecked={o.paymentStatus === 'paid'} />}
     </>
   );
 }
@@ -133,15 +150,18 @@ export default function OrdersAdmin({ custom = false }) {
   const openDetail = async (id) => {
     try {
       const { data: o } = await adminApi(`${endpoint}/${id}`);
-      const closed = custom ? ['completed', 'cancelled'].includes(o.status) : o.status === 'completed';
+      // Đơn xong hẳn thì không còn gì để cập nhật; riêng đơn đã trả tiền rồi bị huỷ vẫn mở để đánh dấu hoàn tiền
+      const closed = ['completed', 'cancelled'].includes(o.status) && !needsRefundForm(o);
       setModal({
         title: custom ? `Đơn theo yêu cầu ${o.code}` : `Đơn ${o.code}`,
         body: custom ? <CustomDetail key={o._id + o.updatedAt} o={o} /> : <ShopDetail key={o._id + o.updatedAt} o={o} />,
         submitText: 'Cập nhật',
         // Đơn đã hoàn thành: giao xong là đã thu tiền nên không còn gì để cập nhật
         onSubmit: closed ? null : async (f) => {
-          const body = { paymentStatus: f.get('paid') ? 'paid' : 'unpaid' };
-          if (custom) body.adminNote = f.get('adminNote') || '';
+          const body = f.get('refundField')
+            ? { refundStatus: f.get('refunded') ? 'done' : 'pending' }
+            : { paymentStatus: f.get('paid') ? 'paid' : 'unpaid' };
+          if (custom && f.has('adminNote')) body.adminNote = f.get('adminNote') || '';
           if (f.get('status')) { body.status = f.get('status'); body.cancelReason = f.get('cancelReason'); }
           await adminApi(`${endpoint}/${id}/status`, { method: 'PUT', body });
           toast(custom ? 'Đã cập nhật đơn' : 'Đã cập nhật đơn hàng');
@@ -184,13 +204,13 @@ export default function OrdersAdmin({ custom = false }) {
                       <td>{fmtDateTime(o.createdAt)}</td>
                       <td><b>{o.styleName}</b><br /><small className="muted">{customFlowersText(o)}</small></td>
                       <td>{fmtDate(o.deliveryDate)}<br /><small className="muted">{o.deliveryTimeSlot}</small></td>
-                      <td><b>{money(o.total)}</b><br /><small className="muted">{o.paymentMethod} · {o.paymentStatus === 'paid' ? 'Đã TT' : 'Chưa TT'}</small></td>
+                      <td><b>{money(o.total)}</b><br /><small className="muted">{o.paymentMethod} · {payState(o, true)}</small></td>
                     </>
                   ) : (
                     <>
                       <td><b>{o.code}</b></td><td>{fmtDateTime(o.createdAt)}</td>
                       <td>{o.receiverName}<br /><small className="muted">{o.receiverPhone}</small></td><td><b>{money(o.total)}</b></td>
-                      <td>{o.paymentMethod}<br /><small className="muted">{o.paymentStatus === 'paid' ? 'Đã TT' : 'Chưa TT'}</small></td>
+                      <td>{o.paymentMethod}<br /><small className="muted">{payState(o, true)}</small></td>
                     </>
                   )}
                   <td><span className={`status ${o.status}`}>{labels[o.status]}</span></td>

@@ -41,6 +41,9 @@ const customOrderSchema = new mongoose.Schema(
     paymentMethod: { type: String, enum: ['COD', 'BANKING', 'VNPAY'], default: 'COD' },
     paymentStatus: { type: String, enum: ['unpaid', 'paid'], default: 'unpaid' },
     paidAt: { type: Date }, // lúc VNPay báo thanh toán thành công
+    // Hoàn tiền cho đơn đã thanh toán rồi bị huỷ: none = không cần, pending = cửa hàng chưa hoàn, done = đã hoàn
+    refundStatus: { type: String, enum: ['none', 'pending', 'done'], default: 'none' },
+    refundedAt: { type: Date },
     // Thông tin giao dịch VNPay (chỉ có ở đơn chọn VNPay). simulated: thanh toán ở trang VNPay giả lập
     vnpay: {
       txnRef: String,

@@ -131,6 +131,9 @@ router.post('/payments/vnpay/simulate', payment.vnpaySimulate);
 router.get('/admin/users', isAdmin, admin.listUsers);
 router.put('/admin/users/:id/status', isAdmin, admin.toggleUserStatus);
 router.get('/admin/stats', isAdmin, admin.stats);
+router.get('/admin/reviews', isAdmin, admin.listReviews);
+router.put('/admin/reviews/:id/status', isAdmin, admin.toggleReviewStatus);
+router.delete('/admin/reviews/:id', isAdmin, admin.deleteReview);
 
 // ---------- Upload ảnh (admin) ----------
 const upload = multer({

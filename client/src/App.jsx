@@ -6,6 +6,7 @@ import SiteLayout from './components/layout/SiteLayout.jsx';
 import RequireCustomer from './components/RequireCustomer.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
 import ToastHost from './components/ToastHost.jsx';
+import DialogHost from './components/DialogHost.jsx';
 import Account from './pages/Account.jsx';
 import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
@@ -31,6 +32,7 @@ export default function App() {
     <>
       <ScrollToTop />
       <ToastHost />
+      <DialogHost />
       <Routes>
         {/* Cổng VNPay giả lập đứng riêng, không có header/footer của shop, giống khi sang trang VNPay thật */}
         <Route path="thanh-toan/vnpay-gia-lap" element={<VnpaySimulator />} />

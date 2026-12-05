@@ -18,6 +18,7 @@ export const ADMIN_TABS = [
   ['mau-sac', 'colors', 'Màu sắc', 'Màu sắc', 'palette'],
   ['ma-giam-gia', 'discounts', 'Mã giảm giá', 'Mã giảm giá', 'ticket'],
   ['nguoi-dung', 'users', 'Người dùng', 'Người dùng', 'users'],
+  ['danh-gia', 'reviews', 'Đánh giá', 'Đánh giá của khách', 'check'],
   ['bai-viet', 'posts', 'Bài viết', 'Bài viết', 'fileText'],
 ];
 
@@ -76,7 +77,7 @@ export default function AdminLayout() {
         <a href="/" className="side-logo"><img src="/images/logo-sm.png" alt="Flowers Happy" /></a>
         <nav id="menu">
           {ADMIN_TABS.map(([path, , label, , icon]) => (
-            <NavLink key={icon} to={`/admin/${path}`} end={!path} className={({ isActive }) => (isActive ? 'active' : '')} onClick={onMenu}>
+            <NavLink key={path || "home"} to={`/admin/${path}`} end={!path} className={({ isActive }) => (isActive ? 'active' : '')} onClick={onMenu}>
               <Icon name={icon} />{label}
               {path === 'don-hang' && counts.orders > 0 && <span className="menu-count" title={`${counts.orders} đơn chờ xác nhận`}>{counts.orders}</span>}
               {path === 'don-yeu-cau' && counts.custom > 0 && <span className="menu-count" title={`${counts.custom} đơn chờ xác nhận`}>{counts.custom}</span>}

@@ -12,7 +12,8 @@ export default function ToastHost() {
     const header = document.querySelector('.header');
     setTop(header ? Math.max(header.getBoundingClientRect().bottom, 0) + 12 : null);
     const id = ++seq;
-    setItems((list) => [...list, { id, msg, type }]);
+    // Cùng nội dung đang hiện thì không chồng thêm: thay bằng bản mới (đếm lại thời gian)
+    setItems((list) => [...list.filter((t) => !(t.msg === msg && t.type === type)), { id, msg, type }].slice(-4));
     setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), 3200);
   }), []);
 

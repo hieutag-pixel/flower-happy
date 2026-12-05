@@ -3,6 +3,7 @@ const Order = require('../models/Order');
 const CustomOrder = require('../models/CustomOrder');
 const Product = require('../models/Product');
 const Discount = require('../models/Discount');
+const Review = require('../models/Review');
 const { AppError, asyncHandler, escapeRegex, getPaging } = require('../utils/helpers');
 
 // ===== Quản lý người dùng: xem, khoá, tìm kiếm, phân trang =====
@@ -102,4 +103,34 @@ exports.stats = asyncHandler(async (req, res) => {
       lowStock,
     },
   });
+});
+
+// ===== Quản lý đánh giá: xem, ẩn/hiện, xoá =====
+exports.listReviews = asyncHandler(async (req, res) => {
+  const { page, limit, skip } = getPaging(req.query, 15);
+  const filter = {};
+  if (req.query.rating) filter.rating = Number(req.query.rating);
+  if (req.query.status === 'hidden') filter.status = false;
+  if (req.query.status === 'shown') filter.status = true;
+  if (req.query.q) filter.comment = { $regex: escapeRegex(req.query.q), $options: 'i' };
+  const [data, total] = await Promise.all([
+    Review.find(filter).sort({ updatedAt: -1 }).skip(skip).limit(limit)
+      .populate('user', 'fullName email').populate('product', 'name slug'),
+    Review.countDocuments(filter),
+  ]);
+  res.json({ success: true, data, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } });
+});
+
+exports.toggleReviewStatus = asyncHandler(async (req, res) => {
+  const review = await Review.findById(req.params.id);
+  if (!review) throw new AppError('Không tìm thấy đánh giá', 404);
+  review.status = req.body.status !== undefined ? !!req.body.status : !review.status;
+  await review.save();
+  res.json({ success: true, message: review.status ? 'Đã hiện đánh giá' : 'Đã ẩn đánh giá', data: review });
+});
+
+exports.deleteReview = asyncHandler(async (req, res) => {
+  const review = await Review.findByIdAndDelete(req.params.id);
+  if (!review) throw new AppError('Không tìm thấy đánh giá', 404);
+  res.json({ success: true, message: 'Đã xoá đánh giá' });
 });

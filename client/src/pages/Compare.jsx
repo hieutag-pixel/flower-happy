@@ -5,7 +5,7 @@ import { useCart } from '../context/CartContext.jsx';
 import { useCompare } from '../context/CompareContext.jsx';
 import { api } from '../lib/api.js';
 import { money } from '../lib/format.js';
-import { useTitle } from '../lib/hooks.js';
+import { useCustomer, useGoLogin, useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { PATHS } from '../paths.js';
 
@@ -13,6 +13,8 @@ export default function Compare() {
   useTitle('So sánh sản phẩm');
   const { ids, toggle } = useCompare();
   const { addToCart } = useCart();
+  const { token } = useCustomer();
+  const goLogin = useGoLogin();
   const [items, setItems] = useState(null);
   const key = ids.join(',');
 
@@ -40,7 +42,7 @@ export default function Compare() {
           <table className="table compare-table">
             <tbody>
               {row('', (p) => (
-                <><img src={p.thumbnail} alt="" style={{ width: 160, height: 190 }} /><br /><Link to={PATHS.product(p.slug)}><b>{p.name}</b></Link></>
+                <><img src={p.thumbnail} alt={p.name} width="160" height="190" style={{ width: 160, height: 190, objectFit: 'cover' }} /><br /><Link to={PATHS.product(p.slug)}><b>{p.name}</b></Link></>
               ))}
               {row('Giá bán', (p) => <span className="price">{money(p.price)}</span>)}
               {row('Giá gốc', (p) => (p.originalPrice > p.price ? <del className="muted">{money(p.originalPrice)}</del> : '—'))}
@@ -51,8 +53,11 @@ export default function Compare() {
               {row('Đã bán', (p) => p.sold)}
               {row('', (p) => (
                 <>
-                  <button type="button" className="btn btn-sm" disabled={p.stock < 1} onClick={() => addToCart(p._id)}>Thêm vào giỏ</button>{' '}
-                  <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(p._id)}>Bỏ</button>
+                  {/* Giống thẻ sản phẩm: khách chưa đăng nhập thấy "Đăng nhập để mua" */}
+                  {p.stock < 1 ? <button type="button" className="btn btn-sm" disabled>Hết hàng</button>
+                    : token ? <button type="button" className="btn btn-sm" onClick={() => addToCart(p._id)} aria-label={`Thêm ${p.name} vào giỏ`}>Thêm vào giỏ</button>
+                    : <button type="button" className="btn btn-outline btn-sm" onClick={goLogin}>Đăng nhập để mua</button>}{' '}
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(p._id)} aria-label={`Bỏ ${p.name} khỏi so sánh`}>Bỏ</button>
                 </>
               ))}
             </tbody>

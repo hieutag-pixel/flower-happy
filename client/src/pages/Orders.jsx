@@ -4,7 +4,8 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BankBox, StemChanges, VnpayPaid } from '../components/OrderBits.jsx';
 import { api } from '../lib/api.js';
-import { CUSTOM_STATUS, ORDER_STATUS, PAYMENT, fmtDate, fmtDateTime, money, stars } from '../lib/format.js';
+import { CUSTOM_STATUS, ORDER_STATUS, PAYMENT, fmtDate, fmtDateTime, money, payState, stars } from '../lib/format.js';
+import { promptDialog } from '../lib/dialog.js';
 import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { PATHS } from '../paths.js';
@@ -34,7 +35,7 @@ function Delivery({ o, type }) {
     <>
       <div className="muted" style={{ fontSize: 14 }}>
         Người nhận: <b>{o.receiverName}</b> – {o.receiverPhone} – {o.shippingAddress}<br />
-        Giao: {fmtDate(o.deliveryDate)} {o.deliveryTimeSlot} • {PAYMENT[o.paymentMethod] || o.paymentMethod} ({o.paymentStatus === 'paid' ? 'đã thanh toán' : 'chưa thanh toán'})
+        Giao: {fmtDate(o.deliveryDate)} {o.deliveryTimeSlot} • {PAYMENT[o.paymentMethod] || o.paymentMethod} ({payState(o)})
         {o.cardMessage && <><br />Lời nhắn thiệp: “{o.cardMessage}”</>}
         {o.cancelReason && <><br />Lý do huỷ: {o.cancelReason}</>}
       </div>
@@ -109,51 +110,64 @@ function CustomOrderCard({ o, onCancel }) {
   );
 }
 
-function StarPicker({ name, value, onChange }) {
+const STAR_TEXT = { 1: 'Rất tệ', 2: 'Chưa hài lòng', 3: 'Bình thường', 4: 'Hài lòng', 5: 'Rất hài lòng' };
+
+function StarPicker({ name, value, onChange, invalid }) {
   return (
-    <div className="star-pick" role="radiogroup" aria-label="Số sao">
-      {[5, 4, 3, 2, 1].map((n) => (
-        // input và label phải là anh em liền nhau: CSS dùng input:checked ~ label để tô sao
-        <Fragment key={n}>
-          <input type="radio" id={`${name}-${n}`} name={name} value={n} checked={n === value} onChange={() => onChange(n)} />
-          <label htmlFor={`${name}-${n}`} title={`${n} sao`}>★</label>
-        </Fragment>
-      ))}
+    <div className="star-row">
+      <div className={`star-pick${invalid ? ' invalid' : ''}`} role="radiogroup" aria-label="Số sao" aria-invalid={invalid || undefined}>
+        {[5, 4, 3, 2, 1].map((n) => (
+          // input và label phải là anh em liền nhau: CSS dùng input:checked ~ label để tô sao
+          <Fragment key={n}>
+            <input type="radio" id={`${name}-${n}`} name={name} value={n} checked={n === value} onChange={() => onChange(n)} />
+            <label htmlFor={`${name}-${n}`} title={`${n} sao – ${STAR_TEXT[n]}`}><span aria-hidden="true">★</span><span className="sr-only">{n} sao</span></label>
+          </Fragment>
+        ))}
+      </div>
+      <span className={invalid ? 'star-hint err' : 'star-hint muted'}>{value ? `${value} sao – ${STAR_TEXT[value]}` : 'Chọn số sao'}</span>
     </div>
   );
 }
 
-function ReviewItem({ item: i, review: r, keyName, onSaved }) {
+function ReviewItem({ item: i, review: r, orderCodes, keyName, onSaved }) {
   const [editing, setEditing] = useState(!r);
-  const [rating, setRating] = useState(r ? r.rating : 5);
+  // Đánh giá mới bắt đầu ở 0 sao: khách phải tự chọn, bấm nhầm "Gửi" không tạo đánh giá 5 sao
+  const [rating, setRating] = useState(r ? r.rating : 0);
   const [comment, setComment] = useState(r ? r.comment || '' : '');
   const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
+    if (!rating) { setMissing(true); toast('Vui lòng chọn số sao (1 đến 5) trước khi gửi', 'err'); return; }
     setBusy(true);
     try {
       await api(`/products/${i.product}/reviews`, { method: 'POST', body: { rating, comment: comment.trim() } });
-      toast('Cảm ơn bạn đã đánh giá!');
+      toast(r ? 'Đã lưu đánh giá' : 'Cảm ơn bạn đã đánh giá!');
       onSaved();
     } catch (err) { toast(err.message, 'err'); setBusy(false); }
   };
+  const cancelEdit = () => { setEditing(false); setRating(r.rating); setComment(r.comment || ''); setMissing(false); };
   return (
     <div className="review-item">
       <img src={i.thumbnail} alt="" />
       <div className="review-body">
         <Link to={PATHS.product(i.product)}><b>{i.name}</b></Link>
+        <div className="muted" style={{ fontSize: 13 }}>Đã mua ở đơn {orderCodes.join(', ')}</div>
         {r && !editing && (
           <div className="review-done">
-            <span className="stars">{stars(r.rating)}</span> <span className="muted">Đã đánh giá</span>
+            <span className="stars" aria-label={`${r.rating} sao`}>{stars(r.rating)}</span> <span className="muted">Đã đánh giá</span>
             {r.comment && <p>{r.comment}</p>}
             <button type="button" className="link" onClick={() => setEditing(true)}>Sửa đánh giá</button>
           </div>
         )}
         {editing && (
-          <form className="review-inline" onSubmit={submit}>
-            <StarPicker name={keyName} value={rating} onChange={setRating} />
+          <form className="review-inline" onSubmit={submit} noValidate>
+            <StarPicker name={keyName} value={rating} onChange={(n) => { setRating(n); setMissing(false); }} invalid={missing} />
             <textarea name="comment" rows="2" maxLength={500} aria-label="Nhận xét" placeholder="Hoa có đúng như hình không? Giao hàng thế nào?" value={comment} onChange={(e) => setComment(e.target.value)} />
-            <button className="btn btn-sm" disabled={busy}>{r ? 'Lưu đánh giá' : 'Gửi đánh giá'}</button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button className="btn btn-sm" disabled={busy}>{r ? 'Lưu đánh giá' : 'Gửi đánh giá'}</button>
+              {r && <button type="button" className="btn btn-outline btn-sm" onClick={cancelEdit}>Huỷ sửa</button>}
+            </div>
           </form>
         )}
       </div>
@@ -174,27 +188,39 @@ function ReviewTab() {
   if (!orders.length) {
     return <div className="panel empty">Chưa có đơn hàng nào hoàn thành để đánh giá.<br /><span className="muted" style={{ fontSize: 14 }}>Đơn giao xong sẽ hiện ở đây.</span></div>;
   }
-  const pending = orders.reduce((n, o) => n + o.items.filter((i) => !reviews[i.product]).length, 0);
-  let idx = 0;
+  // Mỗi người chỉ có một đánh giá cho một sản phẩm, nên gộp theo sản phẩm: mua ở nhiều đơn vẫn hiện một lần
+  const byProduct = new Map();
+  orders.forEach((o) => o.items.forEach((i) => {
+    const key = String(i.product);
+    if (!byProduct.has(key)) byProduct.set(key, { item: i, codes: [] });
+    const entry = byProduct.get(key);
+    if (!entry.codes.includes(o.code)) entry.codes.push(o.code);
+  }));
+  const products = [...byProduct.values()];
+  const todo = products.filter((p) => !reviews[p.item.product]);
+  const done = products.filter((p) => reviews[p.item.product]);
+  const render = (p, k) => {
+    const r = reviews[p.item.product];
+    // key đổi khi đánh giá đổi để form hiện lại đúng trạng thái sau khi lưu
+    return <ReviewItem key={`${p.item.product}-${r?.updatedAt || r?._id || 'new'}`} keyName={`r${k}`} item={p.item} orderCodes={p.codes} review={r} onSaved={load} />;
+  };
   return (
     <>
       <p className="muted" style={{ margin: '0 0 12px' }}>
-        {pending ? <>Còn <b>{pending}</b> sản phẩm chưa đánh giá.</> : 'Bạn đã đánh giá hết các sản phẩm. Cảm ơn bạn!'}
+        {todo.length ? <>Còn <b>{todo.length}</b> sản phẩm chưa đánh giá.</> : 'Bạn đã đánh giá hết các sản phẩm. Cảm ơn bạn!'}
       </p>
-      {orders.map((o) => (
-        <div className="panel" style={{ marginBottom: 16 }} key={o._id}>
-          <div className="order-head">
-            <div><b>Đơn {o.code}</b> <span className="muted">• {fmtDateTime(o.createdAt)}</span></div>
-            <span className="status completed">{ORDER_STATUS.completed}</span>
-          </div>
-          {o.items.map((i) => {
-            const k = `r${idx++}`;
-            const r = reviews[i.product];
-            // key đổi khi đánh giá đổi để form hiện lại đúng trạng thái sau khi lưu
-            return <ReviewItem key={`${k}-${r?.updatedAt || r?._id || 'new'}`} keyName={k} item={i} review={r} onSaved={load} />;
-          })}
+      {todo.length > 0 && (
+        <div className="panel" style={{ marginBottom: 16 }}>
+          <h3 style={{ marginTop: 0 }}>Chưa đánh giá</h3>
+          {todo.map((p, k) => render(p, `t${k}`))}
         </div>
-      ))}
+      )}
+      {done.length > 0 && (
+        <div className="panel" style={{ marginBottom: 16 }}>
+          <h3 style={{ marginTop: 0 }}>Đã đánh giá</h3>
+          {done.map((p, k) => render(p, `d${k}`))}
+        </div>
+      )}
     </>
   );
 }
@@ -203,7 +229,15 @@ export default function Orders() {
   useTitle('Đơn hàng của tôi');
   const [params, setParams] = useSearchParams();
   const type = ['custom', 'review'].includes(params.get('type')) ? params.get('type') : 'shop';
-  const [status, setStatus] = useState('');
+  // Bộ lọc trạng thái nằm trên URL (?status=...) để F5, Back hoặc gửi link vẫn giữ nguyên
+  const statusList = type === 'custom' ? CUSTOM_STATUS : ORDER_STATUS;
+  const status = statusList[params.get('status')] ? params.get('status') : '';
+  const setStatus = (k) => {
+    const next = new URLSearchParams(params);
+    next.delete('new');
+    if (k) next.set('status', k); else next.delete('status');
+    setParams(next, { replace: true });
+  };
   // Danh sách gắn với loại đơn đã tải: đổi tab thì không vẽ đơn của tab cũ bằng khung của tab mới
   const [loaded, setLoaded] = useState({ key: '', list: [] });
   const [tick, setTick] = useState(0);
@@ -227,12 +261,18 @@ export default function Orders() {
 
   const changeType = (t) => {
     if (t === type) return;
-    setStatus('');
     setParams(t === 'shop' ? {} : { type: t }, { replace: true });
   };
 
   const cancelOrder = async (o) => {
-    const reason = window.prompt('Lý do huỷ đơn?', type === 'custom' ? 'Tôi muốn đổi lựa chọn khác' : 'Tôi muốn đổi sản phẩm khác');
+    const reason = await promptDialog({
+      title: `Huỷ đơn ${o.code}`,
+      message: 'Bạn cho cửa hàng biết lý do huỷ đơn nhé (có thể sửa câu gợi ý):',
+      defaultValue: type === 'custom' ? 'Tôi muốn đổi lựa chọn khác' : 'Tôi muốn đổi sản phẩm khác',
+      okText: 'Huỷ đơn',
+      cancelText: 'Giữ đơn',
+      danger: true,
+    });
     if (reason === null) return;
     const path = type === 'custom' ? `/custom-orders/${o._id}/cancel` : `/orders/${o._id}/cancel`;
     try { await api(path, { method: 'PUT', body: { reason } }); toast('Đã huỷ đơn hàng'); setTick((t) => t + 1); }
@@ -243,7 +283,7 @@ export default function Orders() {
   const openReviewTab = () => { changeType('review'); window.scrollTo({ top: 0 }); };
 
   const orders = loaded.key === `${type}|${status}|${tick}` ? loaded.list : null;
-  const tabs = { '': 'Tất cả', ...(type === 'custom' ? CUSTOM_STATUS : ORDER_STATUS) };
+  const tabs = { '': 'Tất cả', ...statusList };
 
   return (
     <main className="container" style={{ paddingBottom: 56 }}>
@@ -264,9 +304,9 @@ export default function Orders() {
           : !orders ? null
           : !orders.length ? (
             <div className="panel empty">
-              {type === 'custom'
+              {type === 'custom' && !status
                 ? <>Chưa có đơn theo yêu cầu nào.<br /><Link className="btn" style={{ marginTop: 14 }} to={PATHS.custom}>Đặt hoa theo yêu cầu</Link></>
-                : 'Chưa có đơn hàng nào.'}
+                : status ? <>Không có đơn nào ở trạng thái “{tabs[status]}”.<br /><button type="button" className="btn btn-outline" style={{ marginTop: 14 }} onClick={() => setStatus('')}>Xem tất cả đơn</button></> : 'Chưa có đơn hàng nào.'}
             </div>
           )
           : orders.map((o) => (type === 'custom'
