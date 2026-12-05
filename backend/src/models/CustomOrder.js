@@ -38,8 +38,18 @@ const customOrderSchema = new mongoose.Schema(
     subTotal: { type: Number, required: true }, // phí kiểu dáng + tiền hoa
     shippingFee: { type: Number, default: 0 },
     total: { type: Number, required: true }, // subTotal + shippingFee
-    paymentMethod: { type: String, enum: ['COD', 'BANKING'], default: 'COD' },
+    paymentMethod: { type: String, enum: ['COD', 'BANKING', 'VNPAY'], default: 'COD' },
     paymentStatus: { type: String, enum: ['unpaid', 'paid'], default: 'unpaid' },
+    paidAt: { type: Date }, // lúc VNPay báo thanh toán thành công
+    // Thông tin giao dịch VNPay (chỉ có ở đơn chọn VNPay). simulated: thanh toán ở trang VNPay giả lập
+    vnpay: {
+      txnRef: String,
+      transactionNo: String,
+      bankCode: String,
+      payDate: String,
+      responseCode: String,
+      simulated: Boolean,
+    },
     status: { type: String, enum: CUSTOM_STATUS, default: 'pending' },
     adminNote: { type: String, default: '' }, // lời nhắn của cửa hàng cho khách (ví dụ: đổi tông hoa vì hết hàng)
     cancelReason: { type: String, default: '' },

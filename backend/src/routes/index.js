@@ -11,6 +11,7 @@ const cart = require('../controllers/cartController');
 const order = require('../controllers/orderController');
 const customOrder = require('../controllers/customOrderController');
 const admin = require('../controllers/adminController');
+const payment = require('../controllers/paymentController');
 const crud = require('../controllers/crudFactory');
 
 const Category = require('../models/Category');
@@ -119,6 +120,12 @@ router.get('/custom-orders', isAdmin, customOrder.adminList);
 router.get('/custom-orders/:id', protect, customOrder.detail);
 router.put('/custom-orders/:id/cancel', protect, customOrder.cancelByUser);
 router.put('/custom-orders/:id/status', isAdmin, customOrder.adminUpdateStatus);
+
+// ---------- Thanh toán online VNPay (thật hoặc giả lập, xem utils/vnpay.js) ----------
+router.post('/payments/vnpay', protect, payment.createVnpay);
+router.get('/payments/vnpay/return', payment.vnpayReturn);
+router.get('/payments/vnpay/ipn', payment.vnpayIpn);
+router.post('/payments/vnpay/simulate', payment.vnpaySimulate);
 
 // ---------- Quản trị ----------
 router.get('/admin/users', isAdmin, admin.listUsers);

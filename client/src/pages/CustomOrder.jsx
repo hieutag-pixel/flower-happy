@@ -6,13 +6,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import GuestNotice from '../components/GuestNotice.jsx';
 import Icon from '../components/Icon.jsx';
-import { BankBox, TIME_SLOTS } from '../components/OrderBits.jsx';
+import { BankBox, TIME_SLOTS, VnpayOption } from '../components/OrderBits.jsx';
 import { api } from '../lib/api.js';
 import { money } from '../lib/format.js';
 import { useCustomer, useGoLogin, useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { viMessage } from '../lib/formMessage.js';
 import { PATHS } from '../paths.js';
+import { payWithVnpay } from '../lib/vnpay.js';
 
 // Khách chưa đăng nhập vẫn chọn thử để xem giá. Bấm gửi / Đăng nhập thì lưu lựa chọn tạm vào trình duyệt,
 // đăng nhập xong quay lại trang này thì điền lại lựa chọn cũ.
@@ -185,7 +186,10 @@ export default function CustomOrder() {
     setBusy(true);
     try {
       const { data } = await api('/custom-orders', { method: 'POST', body });
-      toast('Đã gửi đơn. Cửa hàng sẽ gọi xác nhận sớm');
+      if (payment === 'VNPAY') {
+        toast('Đã tạo đơn, đang chuyển sang VNPay...');
+        try { await payWithVnpay('custom', data._id); return; } catch (err) { toast(err.message, 'err'); }
+      } else toast('Đã gửi đơn. Cửa hàng sẽ gọi xác nhận sớm');
       setTimeout(() => navigate(`${PATHS.orders}?type=custom&new=${encodeURIComponent(data.code)}`), 900);
     } catch (err) { toast(err.message, 'err'); setBusy(false); }
   };
@@ -268,6 +272,7 @@ export default function CustomOrder() {
             <div className="field"><label htmlFor="cardMessage">Lời nhắn trên thiệp</label><textarea id="cardMessage" name="cardMessage" rows="2" maxLength={200} placeholder="Ví dụ: Chúc mừng sinh nhật em yêu!" value={cardMessage} onChange={(e) => setCardMessage(e.target.value)} /></div>
             <label style={{ fontWeight: 400 }}><input type="radio" name="paymentMethod" value="COD" checked={payment === 'COD'} onChange={() => setPayment('COD')} style={{ width: 'auto' }} /> Thanh toán khi nhận hàng (COD)</label>
             <label style={{ fontWeight: 400 }}><input type="radio" name="paymentMethod" value="BANKING" checked={payment === 'BANKING'} onChange={() => setPayment('BANKING')} style={{ width: 'auto' }} /> Chuyển khoản ngân hàng</label>
+            <VnpayOption checked={payment === 'VNPAY'} onChange={() => setPayment('VNPAY')} />
             {payment === 'BANKING' && <BankBox content="Mã đơn YC-... (hiện ở trang Đơn hàng của tôi sau khi đặt)" />}
           </section>
         </div>
@@ -296,7 +301,7 @@ export default function CustomOrder() {
             )}
           </div>
           <button className="btn btn-block" style={{ marginTop: 14 }} disabled={busy || !opts}>
-            {token ? 'Gửi đơn' : <><Icon name="lock" /><span>Đăng nhập để gửi đơn</span></>}
+            {token ? (payment === 'VNPAY' ? 'Gửi đơn và thanh toán VNPay' : 'Gửi đơn') : <><Icon name="lock" /><span>Đăng nhập để gửi đơn</span></>}
           </button>
           <p className="hint">Giá tính theo bảng giá cửa hàng, không có phụ thu sau. Bạn huỷ được khi đơn còn ở trạng thái Chờ xác nhận.</p>
         </aside>

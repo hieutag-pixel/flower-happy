@@ -2,7 +2,7 @@
 // sắp xếp "đặt trước xử lý trước". Đơn "Chờ xác nhận" được tô nổi bật. Cập nhật trạng thái theo luồng.
 import { useCallback, useEffect, useState } from 'react';
 import Pagination from '../../components/Pagination.jsx';
-import { StemChanges } from '../../components/OrderBits.jsx';
+import { StemChanges, VnpayPaid } from '../../components/OrderBits.jsx';
 import { CUSTOM_STATUS, ORDER_STATUS, PAYMENT, customFlowersText, fmtDate, fmtDateTime, money } from '../../lib/format.js';
 import { toast } from '../../lib/toast.js';
 import { useMenuCounts } from '../AdminLayout.jsx';
@@ -67,6 +67,7 @@ function ShopDetail({ o }) {
         <br /><b className="price">Tổng: {money(o.total)}</b>
       </p>
       <NextStatus next={NEXT[o.status]} labels={ORDER_STATUS} />
+      <VnpayPaid o={o} />
       {done
         ? <p><b>Thanh toán:</b> {PAYMENT[o.paymentMethod]} – <span className="status completed">Đã thanh toán</span></p>
         : <Check name="paid" label="Đã thanh toán" defaultChecked={o.paymentStatus === 'paid'} />}
@@ -101,6 +102,7 @@ function CustomDetail({ o }) {
             <input id="md-note" name="adminNote" maxLength={500} defaultValue={o.adminNote || ''} placeholder="Ví dụ: hết hồng tím, cửa hàng thay bằng hồng phấn" />
           </div>
         )}
+      <VnpayPaid o={o} />
       {done
         ? <p><b>Thanh toán:</b> {PAYMENT[o.paymentMethod]} – <span className="status completed">Đã thanh toán</span></p>
         : o.status === 'cancelled' ? null : <Check name="paid" label="Đã thanh toán" defaultChecked={o.paymentStatus === 'paid'} />}

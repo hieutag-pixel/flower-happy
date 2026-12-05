@@ -9,7 +9,7 @@ export const priceOf = (p) => (p.salePrice != null && p.salePrice < p.originalPr
 export const ORDER_STATUS = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', shipping: 'Đang giao', completed: 'Hoàn thành', cancelled: 'Đã huỷ' };
 // Trạng thái đơn theo yêu cầu: có thêm bước "Đang cắm hoa"
 export const CUSTOM_STATUS = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', making: 'Đang cắm hoa', shipping: 'Đang giao', completed: 'Hoàn thành', cancelled: 'Đã huỷ' };
-export const PAYMENT = { COD: 'Thanh toán khi nhận hàng', BANKING: 'Chuyển khoản' };
+export const PAYMENT = { COD: 'Thanh toán khi nhận hàng', BANKING: 'Chuyển khoản', VNPAY: 'VNPay' };
 // Tài khoản nhận chuyển khoản của cửa hàng
 export const BANK_INFO = { bank: 'MB Bank', account: '0379543397', owner: 'NGUYỄN PHƯƠNG HIẾU' };
 // Một dòng tóm tắt hoa của đơn theo yêu cầu: "20 Hoa hồng đỏ · 3 Hoa baby"

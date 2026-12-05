@@ -139,7 +139,7 @@ exports.create = asyncHandler(async (req, res) => {
     deliveryDate: b.deliveryDate,
     deliveryTimeSlot: String(b.deliveryTimeSlot),
     cardMessage: String(b.cardMessage || '').trim().slice(0, 200),
-    paymentMethod: b.paymentMethod === 'BANKING' ? 'BANKING' : 'COD',
+    paymentMethod: ['BANKING', 'VNPAY'].includes(b.paymentMethod) ? b.paymentMethod : 'COD',
     stockDeducted: true,
   };
   await takeStems(calc.flowers); // trừ kho cành trước, lưu đơn lỗi thì cộng trả lại
@@ -185,6 +185,7 @@ exports.cancelByUser = asyncHandler(async (req, res) => {
   const order = await CustomOrder.findOne({ _id: req.params.id, user: req.user._id });
   if (!order) throw new AppError('Không tìm thấy đơn', 404);
   if (order.status !== 'pending') throw new AppError('Chỉ huỷ được đơn đang chờ xác nhận');
+  if (order.paymentStatus === 'paid') throw new AppError('Đơn đã thanh toán online. Vui lòng gọi cửa hàng để huỷ và hoàn tiền');
   order.status = 'cancelled';
   order.cancelReason = String(req.body.reason || '').trim() || 'Khách hàng huỷ';
   await restockOrder(order);

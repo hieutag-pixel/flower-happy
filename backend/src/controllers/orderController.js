@@ -104,7 +104,7 @@ exports.myDiscounts = asyncHandler(async (req, res) => {
 // POST /api/orders - Đặt hàng từ giỏ
 exports.create = asyncHandler(async (req, res) => {
   const { receiverName, receiverPhone, shippingAddress, deliveryDate, deliveryTimeSlot, cardMessage, note, discountCode } = req.body;
-  const paymentMethod = req.body.paymentMethod === 'BANKING' ? 'BANKING' : 'COD';
+  const paymentMethod = ['BANKING', 'VNPAY'].includes(req.body.paymentMethod) ? req.body.paymentMethod : 'COD';
   checkReceiver(req.body);
   checkDeliveryDate(deliveryDate); // bắt buộc, không ở quá khứ
   checkTimeSlot(deliveryTimeSlot);
@@ -212,6 +212,7 @@ exports.cancelByUser = asyncHandler(async (req, res) => {
   const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
   if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
   if (order.status !== 'pending') throw new AppError('Chỉ huỷ được đơn đang chờ xác nhận');
+  if (order.paymentStatus === 'paid') throw new AppError('Đơn đã thanh toán online. Vui lòng gọi cửa hàng để huỷ và hoàn tiền');
   order.status = 'cancelled';
   order.cancelReason = req.body.reason || 'Khách hàng huỷ';
   await order.save();

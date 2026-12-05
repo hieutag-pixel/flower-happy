@@ -17,6 +17,8 @@ import CatchAll from './pages/NotFound.jsx';
 import Orders from './pages/Orders.jsx';
 import { PostDetail, PostList } from './pages/Posts.jsx';
 import ProductDetail from './pages/ProductDetail.jsx';
+import VnpayReturn from './pages/VnpayReturn.jsx';
+import VnpaySimulator from './pages/VnpaySimulator.jsx';
 import Products from './pages/Products.jsx';
 
 // Trang quản trị tải riêng: khách không phải tải code và CSS của quản trị
@@ -30,6 +32,8 @@ export default function App() {
       <ScrollToTop />
       <ToastHost />
       <Routes>
+        {/* Cổng VNPay giả lập đứng riêng, không có header/footer của shop, giống khi sang trang VNPay thật */}
+        <Route path="thanh-toan/vnpay-gia-lap" element={<VnpaySimulator />} />
         <Route path="/admin/*" element={<Suspense fallback={null}><AdminApp /></Suspense>} />
         <Route element={<SiteLayout />}>
           <Route index element={<Home />} />
@@ -41,6 +45,7 @@ export default function App() {
           <Route path="bai-viet/:slug" element={<PostDetail />} />
           <Route path="gio-hang" element={mine(<Cart />)} />
           <Route path="thanh-toan" element={mine(<Checkout />)} />
+          <Route path="thanh-toan/ket-qua" element={<VnpayReturn />} />
           <Route path="don-hang" element={mine(<Orders />)} />
           <Route path="tai-khoan" element={mine(<Account />)} />
           <Route path="dang-nhap" element={<LoginPage />} />

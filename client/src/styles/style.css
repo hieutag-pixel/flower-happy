@@ -440,3 +440,28 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .compare-bar .compare-clear::after { content: ''; position: absolute; inset: -4px; }
   .adjust-line a { display: inline-block; padding: 12px 0; }
 }
+
+/* ===== Thanh toán VNPay ===== */
+.vnp-due { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--cream); border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: 14px; }
+.pay-result { max-width: 520px; margin: 0 auto; text-align: center; }
+.pay-result .page-title { margin: 10px 0 8px; }
+.pay-result .vnp-info { text-align: left; margin: 18px 0; }
+.pay-icon { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 700; color: #fff; }
+.pay-icon.ok { background: #2d6a26; }
+.pay-icon.fail { background: var(--danger); }
+.vnp-info { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0; font-size: 15px; }
+.vnp-info dt { color: var(--muted); }
+.vnp-info dd { margin: 0; overflow-wrap: anywhere; }
+.vnp-amount { font-size: 22px; font-weight: 700; color: #0b4ea2; }
+.vnp-late { color: var(--danger); font-weight: 600; }
+/* Trang cổng giả lập: tông xanh của cổng thanh toán, tách hẳn khỏi giao diện shop */
+.vnp-page { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: #eef3fa; }
+.vnp-card { width: 100%; max-width: 460px; background: #fff; border: 1px solid #d5e0ee; border-radius: 14px; padding: 26px 24px; box-shadow: 0 8px 28px rgba(11, 78, 162, .10); }
+.vnp-sandbox { display: inline-block; font-size: 12px; font-weight: 600; color: #8a6200; background: #fff4d6; border-radius: 999px; padding: 3px 10px; }
+.vnp-title { font-family: var(--font-body); font-size: 22px; color: #0b4ea2; margin: 12px 0 4px; }
+.vnp-card .btn { background: #0b4ea2; border-color: #0b4ea2; }
+.vnp-card .btn:hover { background: #083a7a; border-color: #083a7a; }
+.vnp-card .btn-outline { background: transparent; color: #0b4ea2; }
+.vnp-card .btn-outline:hover { background: #0b4ea2; color: #fff; }
+.vnp-actions { display: grid; gap: 10px; margin-top: 14px; }
+.vnp-error { color: var(--danger); font-size: 14px; }

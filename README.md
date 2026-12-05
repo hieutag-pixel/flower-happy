@@ -191,11 +191,11 @@ Mã đơn có dạng `FH-<ngày><tháng><năm>-<STT>`, ví dụ `FH-14112026-003
 ## 5. ⚠️ Những điểm còn thiếu / cần bạn quyết định
 
 1. **ERD và Use Case chưa khớp nhau** (nên sửa lại sơ đồ trước khi bảo vệ):
-   - Use case Admin có **"Quản lý Thương hiệu"** nhưng ERD **không có bảng Thương hiệu** → chưa làm. Hoa tươi thường không có thương hiệu: đề xuất **bỏ** use case này.
+   - **"Quản lý Thương hiệu"**: thầy đồng ý cửa hàng không cần thương hiệu (5/12) → đã **bỏ** khỏi sơ đồ use case, web không làm.
    - Use case có **"Quản lý danh mục bài viết"** nhưng ERD không có bảng → chưa làm. Đề xuất bỏ, hoặc thêm bảng *Danh mục bài viết* vào ERD.
    - Use case có **"Bình luận"** và **"Đánh giá đơn hàng"** nhưng ERD thiếu bảng → đã **thêm bảng `reviews`**, cần vẽ bổ sung vào ERD.
    - Bảng Sản phẩm có cả "mã danh mục" lẫn bảng n-n "Sản phẩm – Loại" (trùng ý) → đã gộp thành 1 quan hệ n-n, loại thẻ phân biệt *Dịp tặng* / *Kiểu dáng*.
-2. **Thanh toán online (MoMo/VNPay) chưa tích hợp** – cần đăng ký tài khoản sandbox của cổng thanh toán. Hiện có COD và Chuyển khoản (admin tự đánh dấu "đã thanh toán"). Đã bỏ lựa chọn MoMo còn sót trong dữ liệu vì chưa dùng được.
+2. **Thanh toán online VNPay** – đã có (bước 80). Chưa điền `VNP_TMNCODE`, `VNP_HASHSECRET` trong `.env` thì web dùng **trang VNPay giả lập** (`/thanh-toan/vnpay-gia-lap`): khách bấm *Thanh toán thành công* hoặc *Huỷ thanh toán*, máy chủ ký kết quả và ghi nhận giống hệt VNPay thật. Muốn chạy sandbox thật: đăng ký tại https://sandbox.vnpayment.vn/devreg, điền 2 khoá vào `.env`, khởi động lại backend. Đơn VNPay chưa trả có nút **Thanh toán VNPay** ở trang Đơn hàng của tôi; đơn đã trả online thì khách không tự huỷ được (gọi cửa hàng để hoàn tiền). MoMo chưa làm.
 3. **Dữ liệu mẫu là giả**: giá, tồn kho, mô tả sản phẩm, thông tin liên hệ ở chân trang ("cập nhật") – hãy sửa lại cho đúng.
 4. Chưa có: quên mật khẩu qua email, gửi email xác nhận đơn, đưa web lên hosting (deploy). Có thể làm tiếp nếu giảng viên yêu cầu.
 

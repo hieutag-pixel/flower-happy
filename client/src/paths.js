@@ -6,6 +6,8 @@ export const PATHS = {
   compare: '/so-sanh',
   cart: '/gio-hang',
   checkout: '/thanh-toan',
+  vnpayReturn: '/thanh-toan/ket-qua',
+  vnpaySimulator: '/thanh-toan/vnpay-gia-lap',
   custom: '/dat-theo-yeu-cau',
   orders: '/don-hang',
   account: '/tai-khoan',

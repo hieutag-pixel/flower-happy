@@ -1,7 +1,7 @@
-// Thanh toán: thông tin người nhận (tự điền từ sổ địa chỉ), ngày giờ giao, thiệp, mã giảm giá, COD / chuyển khoản
+// Thanh toán: thông tin người nhận (tự điền từ sổ địa chỉ), ngày giờ giao, thiệp, mã giảm giá, COD / chuyển khoản / VNPay
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BankBox, TIME_SLOTS, VariantInfo, localDate } from '../components/OrderBits.jsx';
+import { BankBox, TIME_SLOTS, VariantInfo, VnpayOption, localDate } from '../components/OrderBits.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { api } from '../lib/api.js';
 import { fmtDate, money } from '../lib/format.js';
@@ -9,6 +9,7 @@ import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { PATHS } from '../paths.js';
 import { validateForm } from '../lib/formMessage.js';
+import { payWithVnpay } from '../lib/vnpay.js';
 
 // Địa chỉ cũ lưu tách phường/tỉnh, địa chỉ mới chỉ có 1 dòng -> ghép những phần có dữ liệu
 const fullAddress = (a) => [a.detail, a.ward, a.province].filter(Boolean).join(', ');
@@ -154,8 +155,12 @@ export default function Checkout() {
         setSavedAddr(saved);
       }
       const { data } = await api('/orders', { method: 'POST', body });
-      toast('Đặt hàng thành công!');
       refreshCount();
+      if (payment === 'VNPAY') {
+        // Đơn đã tạo (giữ hàng, chờ thanh toán) -> sang VNPay. Không lấy được link thì vẫn còn nút thanh toán lại ở trang Đơn hàng
+        toast('Đã tạo đơn, đang chuyển sang VNPay...');
+        try { await payWithVnpay('shop', data._id); return; } catch (err) { toast(err.message, 'err'); }
+      } else toast('Đặt hàng thành công!');
       setTimeout(() => navigate(`${PATHS.orders}?new=${encodeURIComponent(data.code)}`), 900);
     } catch (err) { toast(err.message, 'err'); setBusy(false); }
   };
@@ -203,6 +208,7 @@ export default function Checkout() {
           <h3>Phương thức thanh toán</h3>
           <label style={{ fontWeight: 400 }}><input type="radio" name="paymentMethod" value="COD" checked={payment === 'COD'} onChange={() => setPayment('COD')} style={{ width: 'auto' }} /> Thanh toán khi nhận hàng (COD)</label>
           <label style={{ fontWeight: 400 }}><input type="radio" name="paymentMethod" value="BANKING" checked={payment === 'BANKING'} onChange={() => setPayment('BANKING')} style={{ width: 'auto' }} /> Chuyển khoản ngân hàng <span className="muted">(cửa hàng xác nhận thủ công)</span></label>
+          <VnpayOption checked={payment === 'VNPAY'} onChange={() => setPayment('VNPAY')} />
           {payment === 'BANKING' && <BankBox content="Mã đơn hàng (hiện ở trang Đơn hàng của tôi sau khi đặt)" />}
         </div>
         <div className="panel">
@@ -224,7 +230,7 @@ export default function Checkout() {
           <div className="summary-line"><span>Phí giao hàng</span><span>{totals ? (totals.shippingFee ? money(totals.shippingFee) : 'Miễn phí') : ''}</span></div>
           <div className="summary-line"><span>Giảm giá</span><span>{totals ? (totals.discountAmount ? `-${money(totals.discountAmount)}` : '0đ') : ''}</span></div>
           <div className="summary-line summary-total"><span>Tổng cộng</span><span>{totals ? money(totals.total) : ''}</span></div>
-          <button className="btn btn-block" style={{ marginTop: 14 }} disabled={busy}>Đặt hàng</button>
+          <button className="btn btn-block" style={{ marginTop: 14 }} disabled={busy}>{payment === 'VNPAY' ? 'Đặt hàng và thanh toán VNPay' : 'Đặt hàng'}</button>
         </div>
       </form>
     </main>

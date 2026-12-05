@@ -1,5 +1,6 @@
 // Mảnh giao diện dùng chung cho giỏ hàng, thanh toán, đơn hàng và trang quản trị
-import { BANK_INFO, money, moneySigned } from '../lib/format.js';
+import { BANK_INFO, fmtDateTime, money, moneySigned } from '../lib/format.js';
+import { vnpDate } from '../lib/vnpay.js';
 
 // Nhãn "Mẫu gốc" / "Mẫu tuỳ chỉnh A, B" + số cành từng loại hoa (chữ nhỏ).
 // Số cành khác mẫu gốc được in đậm.
@@ -66,3 +67,23 @@ export function localDate(offsetDays = 0) {
 
 // 5 khung giờ giao cố định (khớp TIME_SLOTS ở backend)
 export const TIME_SLOTS = ['08:00 - 10:00', '10:00 - 12:00', '14:00 - 16:00', '16:00 - 18:00', '18:00 - 20:00'];
+
+// Lựa chọn "Thanh toán online qua VNPay" ở trang Thanh toán và Đặt theo yêu cầu
+export function VnpayOption({ checked, onChange }) {
+  return (
+    <label style={{ fontWeight: 400 }}>
+      <input type="radio" name="paymentMethod" value="VNPAY" checked={checked} onChange={onChange} style={{ width: 'auto' }} /> Thanh toán online qua VNPay <span className="muted">(thẻ ATM, QR, ví điện tử)</span>
+    </label>
+  );
+}
+
+// Thông tin giao dịch VNPay của đơn đã thanh toán (khách và trang quản trị)
+export function VnpayPaid({ o }) {
+  if (o.paymentMethod !== 'VNPAY' || o.paymentStatus !== 'paid' || !o.vnpay?.transactionNo) return null;
+  const v = o.vnpay;
+  return (
+    <div className="composition">
+      VNPay: mã giao dịch <b>{v.transactionNo}</b>{v.bankCode ? ` · ${v.bankCode}` : ''}{v.payDate ? ` · ${fmtDateTime(vnpDate(v.payDate))}` : ''}{v.simulated ? ' · giả lập' : ''}
+    </div>
+  );
+}

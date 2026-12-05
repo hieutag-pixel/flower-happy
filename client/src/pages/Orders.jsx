@@ -2,17 +2,34 @@
 // Tab Đánh giá: chỉ hiện các đơn mua sẵn đã hoàn thành để khách đánh giá sản phẩm ngay tại đây.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BankBox, StemChanges } from '../components/OrderBits.jsx';
+import { BankBox, StemChanges, VnpayPaid } from '../components/OrderBits.jsx';
 import { api } from '../lib/api.js';
 import { CUSTOM_STATUS, ORDER_STATUS, PAYMENT, fmtDate, fmtDateTime, money, stars } from '../lib/format.js';
 import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { PATHS } from '../paths.js';
+import { payWithVnpay } from '../lib/vnpay.js';
 
 const TYPES = [['shop', 'Đơn mua sẵn'], ['custom', 'Đơn theo yêu cầu'], ['review', 'Đánh giá']];
 
-// Phần chung: người nhận, giao hàng, thanh toán, chuyển khoản
-function Delivery({ o }) {
+// Nút thanh toán VNPay cho đơn chọn VNPay mà chưa trả (khách huỷ giữa chừng, link hết hạn...)
+function VnpayButton({ o, type }) {
+  const [busy, setBusy] = useState(false);
+  const pay = async () => {
+    setBusy(true);
+    try { await payWithVnpay(type, o._id); } catch (e) { toast(e.message, 'err'); setBusy(false); }
+  };
+  return (
+    <div className="vnp-due">
+      <span>Đơn chưa thanh toán: <b>{money(o.total)}</b></span>
+      <button type="button" className="btn btn-sm" disabled={busy} onClick={pay}>{busy ? 'Đang mở VNPay...' : 'Thanh toán VNPay'}</button>
+    </div>
+  );
+}
+
+// Phần chung: người nhận, giao hàng, thanh toán, chuyển khoản / VNPay
+function Delivery({ o, type }) {
+  const open = !['cancelled', 'completed'].includes(o.status);
   return (
     <>
       <div className="muted" style={{ fontSize: 14 }}>
@@ -21,7 +38,9 @@ function Delivery({ o }) {
         {o.cardMessage && <><br />Lời nhắn thiệp: “{o.cardMessage}”</>}
         {o.cancelReason && <><br />Lý do huỷ: {o.cancelReason}</>}
       </div>
-      {o.paymentMethod === 'BANKING' && o.paymentStatus !== 'paid' && !['cancelled', 'completed'].includes(o.status) && <BankBox content={o.code} amount={o.total} />}
+      <VnpayPaid o={o} />
+      {o.paymentMethod === 'BANKING' && o.paymentStatus !== 'paid' && open && <BankBox content={o.code} amount={o.total} />}
+      {o.paymentMethod === 'VNPAY' && o.paymentStatus !== 'paid' && open && <VnpayButton o={o} type={type} />}
     </>
   );
 }
@@ -47,13 +66,13 @@ function ShopOrder({ o, onCancel, onReview }) {
           ))}
         </tbody>
       </table>
-      <Delivery o={o} />
+      <Delivery o={o} type="shop" />
       <div className="order-foot">
         <div>
           Tạm tính {money(o.subTotal)} + Ship {money(o.shippingFee)}{o.discountAmount ? ` − Giảm ${money(o.discountAmount)} (${o.discountCode})` : ''}{' '}
           = <b className="price">{money(o.total)}</b>
         </div>
-        {o.status === 'pending' && <button type="button" className="btn btn-outline btn-sm" onClick={() => onCancel(o)}>Huỷ đơn</button>}
+        {o.status === 'pending' && o.paymentStatus !== 'paid' && <button type="button" className="btn btn-outline btn-sm" onClick={() => onCancel(o)}>Huỷ đơn</button>}
       </div>
     </div>
   );
@@ -81,10 +100,10 @@ function CustomOrderCard({ o, onCancel }) {
         </tbody>
       </table>
       {o.adminNote && <div className="shop-note"><b>Cửa hàng nhắn:</b> {o.adminNote}</div>}
-      <Delivery o={o} />
+      <Delivery o={o} type="custom" />
       <div className="order-foot">
         <div>Kiểu dáng {money(o.stylePrice)} + Hoa {money(o.flowerTotal)} + Ship {money(o.shippingFee)} = <b className="price">{money(o.total)}</b></div>
-        {o.status === 'pending' && <button type="button" className="btn btn-outline btn-sm" onClick={() => onCancel(o)}>Huỷ đơn</button>}
+        {o.status === 'pending' && o.paymentStatus !== 'paid' && <button type="button" className="btn btn-outline btn-sm" onClick={() => onCancel(o)}>Huỷ đơn</button>}
       </div>
     </div>
   );
