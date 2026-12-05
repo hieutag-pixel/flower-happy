@@ -48,11 +48,15 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 connectDB().then(() => {
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`🌸 Flower Happy đang chạy tại: http://localhost:${PORT}`);
     console.log(`   Trang quản trị:            http://localhost:${PORT}/admin/dang-nhap`);
     if (!fs.existsSync(REACT_INDEX)) {
       console.warn('⚠️  Chưa có giao diện client/dist: chạy "npm run build" trong thư mục client (hoặc "npm run dev" trong client để mở http://localhost:5173)');
     }
   });
+  // Giữ kết nối rảnh lâu hơn phía gọi tới (proxy của Vite, trình duyệt). Mặc định Node đóng sau 5 giây,
+  // trùng đúng lúc proxy Vite định dùng lại kết nối đó -> request rơi vào kết nối vừa đóng, Vite trả 500 rỗng.
+  server.keepAliveTimeout = 65000;
+  server.headersTimeout = 66000;
 });
