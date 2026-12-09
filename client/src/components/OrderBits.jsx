@@ -75,7 +75,7 @@ export function VnpayOption({ checked, onChange }) {
   return (
     <>
       <label style={{ fontWeight: 400 }}>
-        <input type="radio" name="paymentMethod" value="VNPAY" checked={checked} onChange={onChange} style={{ width: 'auto' }} /> Thanh toán online qua VNPay <span className="muted">(thẻ ATM, QR, ví điện tử)</span>
+        <input type="radio" name="paymentMethod" value="VNPAY" checked={checked} onChange={onChange} style={{ width: 'auto' }} /> Thanh toán online qua VNPay <span className="muted">(quét mã QR)</span>
       </label>
       {checked && (
         <div className="vnp-hint" role="note">

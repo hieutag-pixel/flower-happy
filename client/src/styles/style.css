@@ -546,10 +546,6 @@ a:focus-visible, button:focus-visible, [role="radio"]:focus-visible, input:focus
 .vnp-hint-qr { flex: none; width: 38px; height: 38px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #fff; border-radius: 6px; border: 1px solid #d5e0ee; }
 .vnp-hint-qr i { border: 3px solid #0b4ea2; border-radius: 2px; }
 .vnp-hint-qr i:nth-child(4) { border-style: dotted; }
-.vnp-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #eef3fa; padding: 4px; border-radius: 10px; margin: 6px 0 14px; }
-.vnp-tabs button { min-height: 44px; border: 0; border-radius: 8px; background: none; font: 600 14px var(--font-body); color: #0b4ea2; cursor: pointer; }
-.vnp-tabs button.on { background: #fff; box-shadow: 0 1px 4px rgba(11, 78, 162, .15); }
-.vnp-tabs button:focus-visible { outline: 3px solid #0b4ea2; outline-offset: 2px; }
 .vnp-qr-box { width: fit-content; margin: 0 auto; padding: 14px 16px 12px; border: 2px solid #0b4ea2; border-radius: 14px; text-align: center; background: #fff; }
 .vnp-qr-brand { font: 800 18px var(--font-body); color: #d71920; letter-spacing: .5px; margin-bottom: 6px; }
 .vnp-qr-brand span { color: #0b4ea2; margin-left: 2px; }
