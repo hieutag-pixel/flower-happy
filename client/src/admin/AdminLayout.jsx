@@ -14,6 +14,7 @@ export const ADMIN_TABS = [
   ['don-yeu-cau', 'custom', 'Đơn theo yêu cầu', 'Đơn theo yêu cầu', 'sliders'],
   ['san-pham', 'products', 'Sản phẩm', 'Quản lý sản phẩm', 'package'],
   ['loai-san-pham', 'categories', 'Loại sản phẩm', 'Loại sản phẩm (thẻ)', 'tag'],
+  ['hoa', 'baseFlowers', 'Hoa', 'Hoa (tên giống hoa)', 'flower'],
   ['loai-hoa', 'flowers', 'Loại hoa', 'Loại hoa', 'flower'],
   ['mau-sac', 'colors', 'Màu sắc', 'Màu sắc', 'palette'],
   ['ma-giam-gia', 'discounts', 'Mã giảm giá', 'Mã giảm giá', 'ticket'],

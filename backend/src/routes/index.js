@@ -15,6 +15,7 @@ const payment = require('../controllers/paymentController');
 const crud = require('../controllers/crudFactory');
 
 const Category = require('../models/Category');
+const Flower = require('../models/Flower');
 const FlowerType = require('../models/FlowerType');
 const Color = require('../models/Color');
 const Discount = require('../models/Discount');
@@ -54,12 +55,19 @@ router.post('/categories', isAdmin, categoryCrud.create);
 router.put('/categories/:id', isAdmin, categoryCrud.update);
 router.delete('/categories/:id', isAdmin, categoryCrud.remove);
 
-// ---------- Loại hoa ----------
-const flowerCrud = crud(FlowerType, { defaultSort: { name: 1 } });
-// Màu của loại hoa lấy từ bảng Màu sắc. Ở đây chỉ chuẩn hoá tên màu; màu chưa có được tạo SAU khi lưu loại hoa
-// thành công (models/FlowerType.js), để lưu lỗi thì không sinh màu rác trong bảng Màu sắc.
+// ---------- Hoa (tên giống hoa: Hoa hồng, Cúc tana...) ----------
+const baseFlowerCrud = crud(Flower, { defaultSort: { name: 1 } });
+router.get('/flowers', optionalAuth, baseFlowerCrud.list);
+router.post('/flowers', isAdmin, baseFlowerCrud.create);
+router.put('/flowers/:id', isAdmin, baseFlowerCrud.update);
+router.delete('/flowers/:id', isAdmin, baseFlowerCrud.remove);
+
+// ---------- Loại hoa = mã hoa + màu (tên hiển thị máy chủ tự ghép) ----------
+const flowerCrud = crud(FlowerType, { defaultSort: { name: 1 }, populate: [{ path: 'flower', select: 'name' }, { path: 'color', select: 'name hex' }], queryFilters: { flower: 'flower', color: 'color' } });
+// Hoa và màu của loại hoa chọn từ bảng Hoa, bảng Màu sắc (gửi mã). Chưa chọn thì bỏ trống để báo "Chưa chọn ..."
 const ensureColor = (req, res, next) => {
-  if (req.body.color !== undefined) req.body.color = String(req.body.color || '').trim();
+  delete req.body.name; // tên hiển thị do máy chủ ghép, không nhận từ form
+  ['flower', 'color'].forEach((k) => { if (req.body[k] === '') delete req.body[k]; });
   next();
 };
 router.get('/flower-types', optionalAuth, flowerCrud.list);

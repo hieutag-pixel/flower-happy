@@ -6,6 +6,7 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
+const migrate = require('./utils/migrate');
 const apiRoutes = require('./routes');
 const { notFound, errorHandler, REACT_UI, REACT_INDEX } = require('./middleware/errorHandler');
 
@@ -47,7 +48,8 @@ app.use(notFound);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-connectDB().then(() => {
+connectDB().then(async () => {
+  await migrate(); // chuyển dữ liệu cũ sang cấu trúc mới (bảng Hoa)
   const server = app.listen(PORT, () => {
     console.log(`🌸 Flower Happy đang chạy tại: http://localhost:${PORT}`);
     console.log(`   Trang quản trị:            http://localhost:${PORT}/admin/dang-nhap`);

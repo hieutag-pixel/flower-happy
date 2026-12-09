@@ -1,4 +1,4 @@
-// Các mục quản trị dạng danh sách: Loại sản phẩm, Loại hoa, Màu sắc, Mã giảm giá, Bài viết
+// Các mục quản trị dạng danh sách: Loại sản phẩm, Hoa, Loại hoa, Màu sắc, Mã giảm giá, Bài viết
 import { useEffect, useState } from 'react';
 import { fmtDate, money } from '../../lib/format.js';
 import { toast } from '../../lib/toast.js';
@@ -68,23 +68,65 @@ export const CategoriesAdmin = () => (
   />
 );
 
-// ---------- Loại hoa ----------
+// ---------- Hoa: tên giống hoa (Hoa hồng, Cúc tana...), mỗi hoa có thể có nhiều loại theo màu ----------
+function BaseFlowerForm({ row: r }) {
+  return (
+    <>
+      <Field label="Tên hoa *" name="name" defaultValue={r.name || ''} maxLength={60} required placeholder="VD: Hoa hồng" />
+      <Check name="status" label="Đang sử dụng" defaultChecked={r.status !== false} />
+      <p className="hint">Chỉ ghi tên hoa, không ghi màu. Màu chọn ở mục Loại hoa: Hoa hồng + Đỏ thành loại "Hoa hồng đỏ". Đổi tên hoa thì tên các loại hoa của nó đổi theo.</p>
+    </>
+  );
+}
+export const BaseFlowersAdmin = () => (
+  <Crud
+    endpoint="/flowers"
+    columns={[['Tên hoa', (r) => <b>{r.name}</b>], ['Trạng thái', (r) => <Shown on={r.status} />]]}
+    Form={BaseFlowerForm}
+    toBody={(f) => ({ name: f.get('name'), status: !!f.get('status') })}
+    searchPlaceholder="Tìm tên hoa"
+  />
+);
+
+// ---------- Loại hoa = hoa + màu. Tên hiển thị máy chủ tự ghép ----------
 function FlowerForm({ row: r }) {
   const [colors, setColors] = useState([]);
+  const [bases, setBases] = useState(null);
+  const [base, setBase] = useState(r.flower?._id || r.flower || '');
+  const [color, setColor] = useState(r.color?._id || r.color || '');
   useEffect(() => {
     let alive = true;
     adminApi('/colors?limit=100').then((x) => alive && setColors(x.data)).catch(() => {});
+    adminApi('/flowers?limit=100').then((x) => alive && setBases(x.data)).catch(() => alive && setBases([]));
     return () => { alive = false; };
   }, []);
+  const baseName = bases?.find((b) => b._id === base)?.name || '';
+  const colorName = colors.find((c) => c._id === color)?.name || '';
+  const preview = baseName && colorName ? `${baseName} ${colorName.toLowerCase()}` : '';
   return (
     <>
-      <Field label="Tên loại hoa *" name="name" defaultValue={r.name || ''} required />
       <div className="row">
-        <Field label="Màu sắc (chọn trong bảng Màu sắc, gõ màu mới thì tự thêm)" name="color" defaultValue={r.color || ''} list="colorList" autoComplete="off" />
-        <datalist id="colorList">{colors.map((c) => <option key={c._id} value={c.name} />)}</datalist>
-        <Field label="Giá mỗi cành (đ)" name="pricePerStem" type="number" min="0" step="1000" defaultValue={r.pricePerStem ?? 0} />
+        <Field label="Hoa *" id="ft-flower">
+          <select id="ft-flower" name="flower" value={base} onChange={(e) => setBase(e.target.value)} required>
+            <option value="">-- Chọn hoa --</option>
+            {(bases || []).map((b) => <option key={b._id} value={b._id}>{b.name}{b.status === false ? ' (đang ẩn)' : ''}</option>)}
+          </select>
+        </Field>
+        <Field label="Màu sắc *" id="ft-color">
+          <select id="ft-color" name="color" value={color} onChange={(e) => setColor(e.target.value)} required>
+            <option value="">-- Chọn màu --</option>
+            {colors.map((c) => <option key={c._id} value={c._id}>{c.name}{c.status === false ? ' (đang ẩn)' : ''}</option>)}
+          </select>
+        </Field>
       </div>
-      <Field label="Số cành tồn (đơn đặt theo yêu cầu trừ vào đây, huỷ đơn cộng lại)" name="stemStock" type="number" min="0" step="1" defaultValue={r.stemStock ?? 0} />
+      <p className="hint" style={{ marginTop: -4 }}>
+        {preview ? <>Tên khách thấy: <b>{preview}</b></> : 'Chọn hoa và màu để xem tên khách thấy.'}{' '}
+        Thiếu hoa hoặc màu thì thêm ở mục Hoa, mục Màu sắc trước.
+      </p>
+      <div className="row">
+        <Field label="Giá mỗi cành (đ)" name="pricePerStem" type="number" min="0" step="1000" defaultValue={r.pricePerStem ?? 0} />
+        <Field label="Số cành tồn (đơn đặt theo yêu cầu trừ vào đây, huỷ đơn cộng lại)" name="stemStock" type="number" min="0" step="1" defaultValue={r.stemStock ?? 0} />
+      </div>
       <ImageInput name="image" label="Ảnh loại hoa (hiện ở trang Đặt hoa theo yêu cầu)" value={r.image} placeholder="/images/flowers/hoa-hong-do.jpg"
         previewStyle={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10 }} />
       <Check name="status" label="Đang sử dụng" defaultChecked={r.status !== false} />
@@ -95,14 +137,16 @@ export const FlowersAdmin = () => (
   <Crud
     endpoint="/flower-types"
     columns={[
-      ['Tên loại hoa', (r) => <>{r.image && <img src={r.image} alt="" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 8, verticalAlign: 'middle', marginRight: 8 }} />}<b>{r.name}</b></>],
-      ['Màu sắc', (r) => r.color || ''],
+      ['Loại hoa', (r) => <>{r.image && <img src={r.image} alt="" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 8, verticalAlign: 'middle', marginRight: 8 }} />}<b>{r.name}</b></>],
+      ['Hoa', (r) => r.flower?.name || <span className="status cancelled">Chưa gắn hoa</span>],
+      ['Màu sắc', (r) => (r.color?.name ? <><Dot hex={r.color.hex} />{r.color.name}</> : '')],
       ['Giá mỗi cành', (r) => money(r.pricePerStem)],
       ['Cành tồn', (r) => (r.stemStock ? r.stemStock : <span className="status cancelled">Hết</span>)],
       ['Trạng thái', (r) => <Shown on={r.status} />],
     ]}
     Form={FlowerForm}
-    toBody={(f) => ({ name: f.get('name'), color: f.get('color'), pricePerStem: Number(f.get('pricePerStem') || 0), stemStock: Number(f.get('stemStock') || 0), image: (f.get('image') || '').trim(), status: !!f.get('status') })}
+    toBody={(f) => ({ flower: f.get('flower') || '', color: f.get('color') || '', pricePerStem: Number(f.get('pricePerStem') || 0), stemStock: Number(f.get('stemStock') || 0), image: (f.get('image') || '').trim(), status: !!f.get('status') })}
+    searchPlaceholder="Tìm loại hoa"
   />
 );
 
@@ -123,7 +167,7 @@ function ColorForm({ row: r }) {
         </div>
       </div>
       <Check name="status" label="Đang sử dụng" defaultChecked={r.status !== false} />
-      <p className="hint">Màu này hiện thành chấm tròn cạnh loại hoa ở trang Đặt hoa theo yêu cầu. Tên màu phải trùng với ô Màu sắc của loại hoa; đổi tên màu thì sửa lại màu ở các loại hoa đang dùng.</p>
+      <p className="hint">Màu này hiện thành chấm tròn cạnh loại hoa ở trang Đặt hoa theo yêu cầu. Loại hoa chọn màu từ danh sách này; đổi tên màu thì tên các loại hoa dùng màu đó đổi theo.</p>
     </>
   );
 }

@@ -336,6 +336,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
   .order-items td:first-child { grid-row: 1 / span 3; }
   .order-items td:not(:first-child) { grid-column: 2; }
   .order-items td:empty { display: none; }
+  .order-items tr.review-box-row { display: block; padding-top: 0; }
+  .order-items tr.review-box-row td { display: block; }
 }
 
 /* Khung thông tin chuyển khoản (trang thanh toán và đơn hàng) */
@@ -579,3 +581,17 @@ a:focus-visible, button:focus-visible, [role="radio"]:focus-visible, input:focus
 .spay-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin: 6px auto 12px; font-size: 32px; color: #fff; }
 .spay-icon.ok { background: #1e9e5a; }
 .spay-icon.fail { background: var(--danger); }
+
+/* Ô đánh giá nhỏ mở ngay dưới sản phẩm trong Đơn hàng của tôi */
+.review-mini { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.review-mini .link { font-size: 13px; }
+.order-items .review-box-row td { padding-top: 0; }
+.review-box { background: var(--cream); border-radius: 12px; padding: 14px 16px; }
+.review-box-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.review-box-head a { font-size: 13px; }
+.review-box .review-inline { max-width: none; }
+.review-box textarea { background: #fff; }
+@media (max-width: 800px) {
+  .review-mini { align-items: flex-start; flex-direction: row; gap: 10px; }
+  .review-mini .link { min-height: 44px; display: inline-flex; align-items: center; }
+}

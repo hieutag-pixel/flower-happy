@@ -1,5 +1,6 @@
 // Đơn hàng của tôi: 3 tab Đơn mua sẵn / Đơn theo yêu cầu / Đánh giá, lọc theo trạng thái, huỷ đơn.
 // Tab Đánh giá: chỉ hiện các đơn mua sẵn đã hoàn thành để khách đánh giá sản phẩm ngay tại đây.
+// Ở tab Đơn mua sẵn, nút "Đánh giá" của đơn hoàn thành mở một ô đánh giá nhỏ ngay dưới sản phẩm, không phải chuyển tab.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BankBox, StemChanges, VnpayPaid } from '../components/OrderBits.jsx';
@@ -46,7 +47,9 @@ function Delivery({ o, type }) {
   );
 }
 
-function ShopOrder({ o, onCancel, onReview }) {
+function ShopOrder({ o, onCancel, reviews, onReviewed }) {
+  const [openFor, setOpenFor] = useState(null); // dòng sản phẩm đang mở ô đánh giá
+  const done = o.status === 'completed';
   return (
     <div className="panel" style={{ marginBottom: 16 }}>
       <div className="order-head">
@@ -55,16 +58,48 @@ function ShopOrder({ o, onCancel, onReview }) {
       </div>
       <table className="table order-items" style={{ margin: '10px 0' }}>
         <tbody>
-          {o.items.map((i, k) => (
-            <tr key={k}>
-              <td style={{ width: 80 }}><img src={i.thumbnail} alt="" /></td>
-              <td>{i.name} × {i.quantity}<StemChanges item={i} /></td>
-              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{money((i.price + i.adjustAmount) * i.quantity)}</td>
-              <td style={{ textAlign: 'right', width: 120 }}>
-                {o.status === 'completed' && <button type="button" className="btn btn-outline btn-sm" onClick={onReview}>Đánh giá</button>}
-              </td>
-            </tr>
-          ))}
+          {o.items.map((i, k) => {
+            const r = reviews[String(i.product)];
+            const isOpen = openFor === k;
+            const boxId = `rv-${o._id}-${k}`;
+            return (
+              <Fragment key={k}>
+                <tr>
+                  <td style={{ width: 80 }}><img src={i.thumbnail} alt="" /></td>
+                  <td>{i.name} × {i.quantity}<StemChanges item={i} /></td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{money((i.price + i.adjustAmount) * i.quantity)}</td>
+                  <td style={{ textAlign: 'right', width: 130 }}>
+                    {done && (r && !isOpen
+                      ? (
+                        <div className="review-mini">
+                          <span className="stars" aria-label={`Đã đánh giá ${r.rating} sao`}>{stars(r.rating)}</span>
+                          <button type="button" className="link" aria-controls={boxId} aria-expanded={false} onClick={() => setOpenFor(k)}>Sửa đánh giá</button>
+                        </div>
+                      )
+                      : (
+                        <button type="button" className="btn btn-outline btn-sm" aria-controls={boxId} aria-expanded={isOpen} onClick={() => setOpenFor(isOpen ? null : k)}>
+                          {isOpen ? 'Đóng' : 'Đánh giá'}
+                        </button>
+                      ))}
+                  </td>
+                </tr>
+                {isOpen && (
+                  <tr className="review-box-row">
+                    <td colSpan={4}>
+                      <div className="review-box" id={boxId}>
+                        <div className="review-box-head">
+                          <b>{r ? 'Sửa đánh giá' : 'Đánh giá'} “{i.name}”</b>
+                          <Link to={PATHS.product(i.product)} className="muted">Xem sản phẩm</Link>
+                        </div>
+                        <ReviewForm productId={i.product} review={r} keyName={boxId} autoFocus
+                          onSaved={() => { setOpenFor(null); onReviewed(); }} onCancel={() => setOpenFor(null)} />
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
       <Delivery o={o} type="shop" />
@@ -129,24 +164,42 @@ function StarPicker({ name, value, onChange, invalid }) {
   );
 }
 
-function ReviewItem({ item: i, review: r, orderCodes, keyName, onSaved }) {
-  const [editing, setEditing] = useState(!r);
+// Ô chọn sao + nhận xét. Dùng ở tab Đánh giá và ở ô đánh giá nhỏ trong từng đơn
+function ReviewForm({ productId, review: r, keyName, onSaved, onCancel, autoFocus }) {
   // Đánh giá mới bắt đầu ở 0 sao: khách phải tự chọn, bấm nhầm "Gửi" không tạo đánh giá 5 sao
   const [rating, setRating] = useState(r ? r.rating : 0);
   const [comment, setComment] = useState(r ? r.comment || '' : '');
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
+  const formRef = useRef(null);
+  useEffect(() => {
+    // Mở ô đánh giá thì đưa con trỏ vào hàng sao, người dùng bàn phím chọn sao được ngay
+    if (autoFocus) formRef.current?.querySelector('input:checked, input')?.focus({ preventScroll: true });
+  }, [autoFocus]);
   const submit = async (e) => {
     e.preventDefault();
     if (!rating) { setMissing(true); toast('Vui lòng chọn số sao (1 đến 5) trước khi gửi', 'err'); return; }
     setBusy(true);
     try {
-      await api(`/products/${i.product}/reviews`, { method: 'POST', body: { rating, comment: comment.trim() } });
+      await api(`/products/${productId}/reviews`, { method: 'POST', body: { rating, comment: comment.trim() } });
       toast(r ? 'Đã lưu đánh giá' : 'Cảm ơn bạn đã đánh giá!');
       onSaved();
     } catch (err) { toast(err.message, 'err'); setBusy(false); }
   };
-  const cancelEdit = () => { setEditing(false); setRating(r.rating); setComment(r.comment || ''); setMissing(false); };
+  return (
+    <form ref={formRef} className="review-inline" onSubmit={submit} noValidate>
+      <StarPicker name={keyName} value={rating} onChange={(n) => { setRating(n); setMissing(false); }} invalid={missing} />
+      <textarea name="comment" rows="2" maxLength={500} aria-label="Nhận xét" placeholder="Hoa có đúng như hình không? Giao hàng thế nào?" value={comment} onChange={(e) => setComment(e.target.value)} />
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button className="btn btn-sm" disabled={busy}>{busy ? 'Đang gửi...' : r ? 'Lưu đánh giá' : 'Gửi đánh giá'}</button>
+        {onCancel && <button type="button" className="btn btn-outline btn-sm" onClick={onCancel}>{r ? 'Huỷ sửa' : 'Để sau'}</button>}
+      </div>
+    </form>
+  );
+}
+
+function ReviewItem({ item: i, review: r, orderCodes, keyName, onSaved }) {
+  const [editing, setEditing] = useState(!r);
   return (
     <div className="review-item">
       <img src={i.thumbnail} alt="" />
@@ -160,16 +213,7 @@ function ReviewItem({ item: i, review: r, orderCodes, keyName, onSaved }) {
             <button type="button" className="link" onClick={() => setEditing(true)}>Sửa đánh giá</button>
           </div>
         )}
-        {editing && (
-          <form className="review-inline" onSubmit={submit} noValidate>
-            <StarPicker name={keyName} value={rating} onChange={(n) => { setRating(n); setMissing(false); }} invalid={missing} />
-            <textarea name="comment" rows="2" maxLength={500} aria-label="Nhận xét" placeholder="Hoa có đúng như hình không? Giao hàng thế nào?" value={comment} onChange={(e) => setComment(e.target.value)} />
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button className="btn btn-sm" disabled={busy}>{r ? 'Lưu đánh giá' : 'Gửi đánh giá'}</button>
-              {r && <button type="button" className="btn btn-outline btn-sm" onClick={cancelEdit}>Huỷ sửa</button>}
-            </div>
-          </form>
-        )}
+        {editing && <ReviewForm productId={i.product} review={r} keyName={keyName} onSaved={onSaved} onCancel={r ? () => setEditing(false) : null} />}
       </div>
     </div>
   );
@@ -242,6 +286,9 @@ export default function Orders() {
   const [loaded, setLoaded] = useState({ key: '', list: [] });
   const [tick, setTick] = useState(0);
   const announced = useRef(false);
+  // Đánh giá của khách theo sản phẩm, để nút ở đơn hoàn thành biết sản phẩm nào đã đánh giá
+  const [reviews, setReviews] = useState({});
+  const [reviewTick, setReviewTick] = useState(0);
 
   useEffect(() => {
     const code = params.get('new');
@@ -258,6 +305,15 @@ export default function Orders() {
       .catch((e) => { if (alive) { setLoaded({ key, list: [] }); toast(e.message, 'err'); } });
     return () => { alive = false; };
   }, [type, status, tick]);
+
+  useEffect(() => {
+    if (type !== 'shop') return;
+    let alive = true;
+    api('/reviews/my')
+      .then(({ data }) => alive && setReviews(Object.fromEntries(data.map((r) => [String(r.product), r]))))
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [type, reviewTick]);
 
   const changeType = (t) => {
     if (t === type) return;
@@ -278,9 +334,6 @@ export default function Orders() {
     try { await api(path, { method: 'PUT', body: { reason } }); toast('Đã huỷ đơn hàng'); setTick((t) => t + 1); }
     catch (e) { toast(e.message, 'err'); }
   };
-
-  // Nút "Đánh giá" ở đơn hoàn thành: chuyển sang tab Đánh giá
-  const openReviewTab = () => { changeType('review'); window.scrollTo({ top: 0 }); };
 
   const orders = loaded.key === `${type}|${status}|${tick}` ? loaded.list : null;
   const tabs = { '': 'Tất cả', ...statusList };
@@ -311,7 +364,7 @@ export default function Orders() {
           )
           : orders.map((o) => (type === 'custom'
             ? <CustomOrderCard key={o._id} o={o} onCancel={cancelOrder} />
-            : <ShopOrder key={o._id} o={o} onCancel={cancelOrder} onReview={openReviewTab} />))}
+            : <ShopOrder key={o._id} o={o} onCancel={cancelOrder} reviews={reviews} onReviewed={() => setReviewTick((t) => t + 1)} />))}
       </div>
     </main>
   );

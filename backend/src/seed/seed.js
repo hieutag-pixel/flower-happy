@@ -7,6 +7,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Address = require('../models/Address');
 const Category = require('../models/Category');
+const Flower = require('../models/Flower');
 const FlowerType = require('../models/FlowerType');
 const Color = require('../models/Color');
 const Product = require('../models/Product');
@@ -26,7 +27,7 @@ const IMG = (f) => `/images/products/${f}`;
     await mongoose.connect(process.env.MONGODB_URI);
     console.log('Đã kết nối', mongoose.connection.name, '- bắt đầu xoá dữ liệu cũ...');
     await Promise.all(
-      [User, Address, Category, Color, FlowerType, Product, Cart, Order, CustomOrder, Discount, Post, Review].map((M) => M.deleteMany({}))
+      [User, Address, Category, Color, Flower, FlowerType, Product, Cart, Order, CustomOrder, Discount, Post, Review].map((M) => M.deleteMany({}))
     );
 
     // 1. Người dùng
@@ -40,8 +41,16 @@ const IMG = (f) => `/images/products/${f}`;
     const catBySlug = Object.fromEntries(cats.map((c) => [c.slug, c._id]));
     // Màu sắc: lấy từ data.colors, loại hoa nào có màu chưa khai báo thì tạo thêm
     await Color.insertMany(data.colors);
-    for (const f of data.flowerTypes) await Color.ensure(f.color);
-    const flowers = await FlowerType.insertMany(data.flowerTypes);
+    // Bảng Hoa (Hoa hồng, Cúc tana...), rồi loại hoa = hoa + màu. Tạo từng cái để máy chủ tự ghép tên hiển thị
+    const flowers = [];
+    for (const { flower, color, ...f } of data.flowerTypes) {
+      const base = await Flower.ensure(flower);
+      const c = await Color.ensure(color);
+      const doc = await FlowerType.create({ ...f, flower: base._id, color: c._id });
+      doc.colorName = c.name; // tên màu để ghi vào đơn mẫu bên dưới
+      flowers.push(doc);
+    }
+    await FlowerType.syncIndexes(); // chỉ mục chặn trùng hoa + màu
     const flowerByName = Object.fromEntries(flowers.map((f) => [f.name, f._id]));
 
     // 3. Sản phẩm
@@ -154,7 +163,7 @@ const IMG = (f) => `/images/products/${f}`;
       const style = cats.find((c) => c.slug === styleSlug);
       const fl = picks.map(([name, stems]) => {
         const f = flowers.find((x) => x.name === name);
-        return { flowerType: f._id, flowerName: f.name, color: f.color, stems, pricePerStem: f.pricePerStem };
+        return { flowerType: f._id, flowerName: f.name, color: f.colorName, stems, pricePerStem: f.pricePerStem };
       });
       const flowerTotal = fl.reduce((s, f) => s + f.stems * f.pricePerStem, 0);
       // Màu hoa của đơn: màu các loại hoa, màu nhiều cành nhất trước (giống server khi khách đặt)

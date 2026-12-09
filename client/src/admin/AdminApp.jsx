@@ -4,7 +4,7 @@ import '../styles/style.css';
 import './admin.css';
 import AdminLayout from './AdminLayout.jsx';
 import AdminLogin from './AdminLogin.jsx';
-import { CategoriesAdmin, ColorsAdmin, DiscountsAdmin, FlowersAdmin, PostsAdmin } from './pages/Catalog.jsx';
+import { BaseFlowersAdmin, CategoriesAdmin, ColorsAdmin, DiscountsAdmin, FlowersAdmin, PostsAdmin } from './pages/Catalog.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import OrdersAdmin from './pages/OrdersAdmin.jsx';
 import ProductsAdmin from './pages/ProductsAdmin.jsx';
@@ -23,6 +23,7 @@ export default function AdminApp() {
         <Route path="don-yeu-cau" element={<OrdersAdmin custom />} />
         <Route path="san-pham" element={<ProductsAdmin />} />
         <Route path="loai-san-pham" element={<CategoriesAdmin />} />
+        <Route path="hoa" element={<BaseFlowersAdmin />} />
         <Route path="loai-hoa" element={<FlowersAdmin />} />
         <Route path="mau-sac" element={<ColorsAdmin />} />
         <Route path="ma-giam-gia" element={<DiscountsAdmin />} />

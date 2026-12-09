@@ -35,7 +35,7 @@ const calcCustom = async ({ style, flowers }) => {
   if (new Set(ids).size !== ids.length) throw new AppError('Một loại hoa bị chọn trùng');
   if (ids.some((id) => !/^[a-f\d]{24}$/i.test(id))) throw new AppError('Loại hoa không hợp lệ');
 
-  const docs = await FlowerType.find({ _id: { $in: ids }, status: true });
+  const docs = await FlowerType.find({ _id: { $in: ids }, status: true }).populate('color', 'name');
   const lines = flowers.map((f) => {
     const doc = docs.find((d) => String(d._id) === String(f.flowerType));
     if (!doc) throw new AppError('Có loại hoa đã ngừng bán, vui lòng chọn lại');
@@ -46,7 +46,7 @@ const calcCustom = async ({ style, flowers }) => {
     const left = doc.stemStock || 0;
     if (!left) throw new AppError(`"${doc.name}" đã hết hàng, vui lòng chọn loại khác`);
     if (stems > left) throw new AppError(`"${doc.name}" chỉ còn ${left} cành`);
-    return { flowerType: doc._id, flowerName: doc.name, color: doc.color || '', stems, pricePerStem: doc.pricePerStem };
+    return { flowerType: doc._id, flowerName: doc.name, color: doc.color?.name || '', stems, pricePerStem: doc.pricePerStem };
   });
   const totalStems = lines.reduce((s, l) => s + l.stems, 0);
   if (totalStems > LIMITS.maxStemsTotal) throw new AppError(`Một đơn tối đa ${LIMITS.maxStemsTotal} cành`);
@@ -107,12 +107,13 @@ const genCode = async () => {
 exports.options = asyncHandler(async (req, res) => {
   const [styles, flowers, colors] = await Promise.all([
     Category.find({ type: 'style', status: true }).sort({ basePrice: 1, name: 1 }).select('name slug basePrice description image'),
-    FlowerType.find({ status: true, pricePerStem: { $gt: 0 } }).sort({ name: 1 }).select('name color image pricePerStem stemStock'),
+    FlowerType.find({ status: true, pricePerStem: { $gt: 0 } }).sort({ name: 1 }).select('name color image pricePerStem stemStock').populate('color', 'name').lean(),
     Color.find({ status: { $ne: false } }).select('name hex'), // chỉ màu đang dùng, màu đã ẩn không gửi cho khách
   ]);
   res.json({
     success: true,
-    data: { styles, flowers, colors, shipping: shippingConfig(), limits: LIMITS, minDeliveryDate: todayVN(LEAD_DAYS) },
+    // Trang khách dùng tên màu để vẽ chấm màu: trả color = tên màu (mã màu nằm ở colorId)
+    data: { styles, flowers: flowers.map((f) => ({ ...f, colorId: f.color?._id, color: f.color?.name || '' })), colors, shipping: shippingConfig(), limits: LIMITS, minDeliveryDate: todayVN(LEAD_DAYS) },
   });
 });
 

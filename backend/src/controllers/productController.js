@@ -84,7 +84,7 @@ exports.compare = asyncHandler(async (req, res) => {
     .slice(0, 4);
   const data = await Product.find({ _id: { $in: ids }, deleted: false })
     .populate('categories', 'name slug type')
-    .populate('components.flowerType', 'name color');
+    .populate({ path: 'components.flowerType', select: 'name color', populate: { path: 'color', select: 'name hex' } });
   res.json({ success: true, data });
 });
 
@@ -94,7 +94,7 @@ exports.detail = asyncHandler(async (req, res) => {
   const cond = mongoose.isValidObjectId(key) ? { _id: key } : { slug: key };
   const product = await Product.findOne({ ...cond, deleted: false })
     .populate('categories', 'name slug type')
-    .populate('components.flowerType', 'name color image pricePerStem');
+    .populate({ path: 'components.flowerType', select: 'name color image pricePerStem', populate: { path: 'color', select: 'name hex' } });
   if (!product || (!product.status && !isAdmin(req))) throw new AppError('Không tìm thấy sản phẩm', 404);
 
   const stats = await Review.aggregate([

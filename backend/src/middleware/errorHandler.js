@@ -26,7 +26,7 @@ const FIELD_VI = {
   pricePerStem: 'Giá mỗi cành', basePrice: 'Phí kiểu dáng', value: 'Giá trị giảm', maxDiscount: 'Giảm tối đa',
   minOrder: 'Đơn tối thiểu', maxUsage: 'Số lượt tối đa', perUserLimit: 'Số lần mỗi tài khoản', startDate: 'Ngày bắt đầu',
   endDate: 'Ngày kết thúc', status: 'Trạng thái', paymentStatus: 'Trạng thái thanh toán', type: 'Loại', rating: 'Số sao',
-  hex: 'Mã màu', quantity: 'Số lượng',
+  hex: 'Mã màu', quantity: 'Số lượng', flower: 'Hoa', color: 'Màu sắc',
 };
 const fieldVi = (path) => FIELD_VI[String(path || '').split('.').pop()] || `Trường "${path}"`;
 
