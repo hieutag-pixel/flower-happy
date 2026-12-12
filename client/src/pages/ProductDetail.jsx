@@ -98,7 +98,6 @@ export default function ProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { token } = useCustomer();
-  const goLogin = useGoLogin();
   const { addToCart } = useCart();
   const [state, setState] = useState({ loading: true, error: '', product: null, rating: null, related: [] });
   const [stems, setStems] = useState({}); // số cành khách đang chọn: { flowerTypeId: số cành }
@@ -215,12 +214,8 @@ export default function ProductDetail() {
           </Link>
           <p className="muted">Còn lại: <b>{product.stock}</b> sản phẩm</p>
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-            {!token ? (
-              <button type="button" className="btn" disabled={soldOut} onClick={goLogin}>
-                {soldOut ? 'Hết hàng' : <><Icon name="lock" /><span>Đăng nhập để đặt hàng</span></>}
-              </button>
-            ) : (
-              <>
+            {/* Chưa đăng nhập vẫn thêm vào giỏ được (giỏ lưu trong trình duyệt); bấm Đặt hàng ở trang thanh toán mới cần đăng nhập */}
+            <>
                 <div className="qty">
                   <button type="button" aria-label="Giảm số lượng" disabled={qtyNum <= 1} onClick={() => setQty(String(Math.max(1, (qtyNum || 1) - 1)))}>−</button>
                   <input value={qty} type="number" min="1" max={product.stock} aria-label="Số lượng" onChange={(e) => setQty(e.target.value)} onBlur={validQty} />
@@ -228,12 +223,11 @@ export default function ProductDetail() {
                 </div>
                 <button type="button" className="btn" disabled={soldOut || busy} onClick={() => add(false)}>{soldOut ? 'Hết hàng' : 'Thêm vào giỏ'}</button>
                 <button type="button" className="btn btn-outline" disabled={soldOut || busy} onClick={() => add(true)}>Mua ngay</button>
-              </>
-            )}
+            </>
             <CompareButton productId={product._id} className="btn btn-outline btn-sm" />
           </div>
-          {token && atMax && <p className="qty-note">Bạn đã chọn tối đa {product.stock} sản phẩm còn trong kho.</p>}
-          {!token && <p className="hint guest-hint">Bạn đang xem với tư cách khách: vẫn xem giá, chỉnh số cành và so sánh được. Đăng nhập để thêm vào giỏ và đặt hàng.</p>}
+          {atMax && <p className="qty-note">Bạn đã chọn tối đa {product.stock} sản phẩm còn trong kho.</p>}
+          {!token && <p className="hint guest-hint">Bạn chưa đăng nhập: vẫn thêm vào giỏ và điền thông tin thanh toán được, bấm Đặt hàng mới cần đăng nhập.</p>}
         </div>
       </div>
 

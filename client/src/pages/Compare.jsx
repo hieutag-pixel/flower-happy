@@ -5,7 +5,7 @@ import { useCart } from '../context/CartContext.jsx';
 import { useCompare } from '../context/CompareContext.jsx';
 import { api } from '../lib/api.js';
 import { money } from '../lib/format.js';
-import { useCustomer, useGoLogin, useTitle } from '../lib/hooks.js';
+import { useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { PATHS } from '../paths.js';
 
@@ -13,8 +13,6 @@ export default function Compare() {
   useTitle('So sánh sản phẩm');
   const { ids, toggle } = useCompare();
   const { addToCart } = useCart();
-  const { token } = useCustomer();
-  const goLogin = useGoLogin();
   const [items, setItems] = useState(null);
   const key = ids.join(',');
 
@@ -53,10 +51,9 @@ export default function Compare() {
               {row('Đã bán', (p) => p.sold)}
               {row('', (p) => (
                 <>
-                  {/* Giống thẻ sản phẩm: khách chưa đăng nhập thấy "Đăng nhập để mua" */}
+                  {/* Chưa đăng nhập vẫn thêm vào giỏ được (giỏ tạm trong trình duyệt) */}
                   {p.stock < 1 ? <button type="button" className="btn btn-sm" disabled>Hết hàng</button>
-                    : token ? <button type="button" className="btn btn-sm" onClick={() => addToCart(p._id)} aria-label={`Thêm ${p.name} vào giỏ`}>Thêm vào giỏ</button>
-                    : <button type="button" className="btn btn-outline btn-sm" onClick={goLogin}>Đăng nhập để mua</button>}{' '}
+                    : <button type="button" className="btn btn-sm" onClick={() => addToCart(p._id)} aria-label={`Thêm ${p.name} vào giỏ`}>Thêm vào giỏ</button>}{' '}
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(p._id)} aria-label={`Bỏ ${p.name} khỏi so sánh`}>Bỏ</button>
                 </>
               ))}

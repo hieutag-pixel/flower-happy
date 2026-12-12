@@ -105,6 +105,7 @@ router.put('/posts/:id', isAdmin, postCrud.update);
 router.delete('/posts/:id', isAdmin, postCrud.remove);
 
 // ---------- Giỏ hàng ----------
+router.post('/cart/guest', cart.guestCart); // giỏ của khách chưa đăng nhập (chỉ tính giá, không lưu)
 router.get('/cart', protect, cart.getCart);
 router.post('/cart/items', protect, cart.addItem);
 router.put('/cart/items/:itemId', protect, cart.updateItem);
@@ -112,7 +113,7 @@ router.delete('/cart/items/:itemId', protect, cart.removeItem);
 router.delete('/cart', protect, cart.clear);
 
 // ---------- Đơn hàng (mua sản phẩm có sẵn) ----------
-router.post('/orders/preview', protect, order.preview);
+router.post('/orders/preview', optionalAuth, order.preview); // chưa đăng nhập: gửi kèm items
 router.post('/orders', protect, order.create);
 router.get('/orders/my', protect, order.myOrders);
 router.get('/orders', isAdmin, order.adminList);

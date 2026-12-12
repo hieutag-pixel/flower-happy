@@ -26,7 +26,8 @@ import Products from './pages/Products.jsx';
 // Trang quản trị tải riêng: khách không phải tải code và CSS của quản trị
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
 
-const mine = (page) => <RequireCustomer>{page}</RequireCustomer>; // trang cần đăng nhập khách
+// Trang cần đăng nhập khách. Giỏ hàng và thanh toán thì không: chưa đăng nhập vẫn dùng được, bấm Đặt hàng mới đăng nhập
+const mine = (page) => <RequireCustomer>{page}</RequireCustomer>;
 
 export default function App() {
   return (
@@ -48,8 +49,8 @@ export default function App() {
           <Route path="dat-theo-yeu-cau" element={<CustomOrder />} />
           <Route path="bai-viet" element={<PostList />} />
           <Route path="bai-viet/:slug" element={<PostDetail />} />
-          <Route path="gio-hang" element={mine(<Cart />)} />
-          <Route path="thanh-toan" element={mine(<Checkout />)} />
+          <Route path="gio-hang" element={<Cart />} />
+          <Route path="thanh-toan" element={<Checkout />} />
           <Route path="thanh-toan/ket-qua" element={<VnpayReturn />} />
           <Route path="don-hang" element={mine(<Orders />)} />
           <Route path="tai-khoan" element={mine(<Account />)} />

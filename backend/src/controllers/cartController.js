@@ -172,6 +172,25 @@ exports.removeItem = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Đã xoá khỏi giỏ', data: await buildCartResponse(cart) });
 });
 
+// POST /api/cart/guest  { items: [{ product, quantity, stemChanges }] }
+// Giỏ của khách CHƯA đăng nhập nằm trong trình duyệt (localStorage). Trang gửi lên để máy chủ tính giá,
+// kiểm tra tồn kho, số cành đúng như giỏ thật, nhưng không lưu gì. Mỗi dòng trả về có _id = "g<vị trí>".
+const buildGuestCart = async (raw) => {
+  const list = Array.isArray(raw) ? raw.slice(0, 50) : [];
+  const items = list
+    .map((it, index) => ({ index, product: String(it?.product || ''), quantity: parseInt(it?.quantity, 10), stemChanges: Array.isArray(it?.stemChanges) ? it.stemChanges : [] }))
+    .filter((it) => /^[a-f0-9]{24}$/i.test(it.product) && Number.isInteger(it.quantity) && it.quantity >= 1);
+  const cart = new Cart({ items: items.map(({ product, quantity, stemChanges }) => ({ product, quantity, stemChanges })) });
+  const indexOf = new Map(cart.items.map((sub, k) => [String(sub._id), items[k].index]));
+  const data = await buildCartResponse(cart);
+  data.items.forEach((i) => { i._id = `g${indexOf.get(String(i._id))}`; });
+  data._id = null;
+  return data;
+};
+exports.guestCart = asyncHandler(async (req, res) => {
+  res.json({ success: true, data: await buildGuestCart(req.body.items) });
+});
+
 // DELETE /api/cart
 exports.clear = asyncHandler(async (req, res) => {
   await Cart.updateOne({ user: req.user._id }, { items: [] });
@@ -182,3 +201,4 @@ exports.getOrCreateCart = getOrCreateCart;
 exports.buildCartResponse = buildCartResponse;
 exports.calcStemChanges = calcStemChanges;
 exports.labelVariants = labelVariants;
+exports.buildGuestCart = buildGuestCart;

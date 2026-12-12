@@ -5,7 +5,6 @@ import Icon from './Icon.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { useCompare } from '../context/CompareContext.jsx';
 import { money, priceOf } from '../lib/format.js';
-import { useCustomer, useGoLogin } from '../lib/hooks.js';
 import { PATHS } from '../paths.js';
 
 // Nút So sánh. className: kiểu nút (thẻ sản phẩm dùng 'compare-btn', trang chi tiết dùng 'btn btn-outline btn-sm')
@@ -20,9 +19,7 @@ export function CompareButton({ productId, className = 'compare-btn' }) {
 }
 
 export default function ProductCard({ product: p }) {
-  const { token } = useCustomer();
   const { addToCart } = useCart();
-  const goLogin = useGoLogin();
   const [busy, setBusy] = useState(false);
   const price = p.price ?? priceOf(p);
   const onSale = p.salePrice != null && p.salePrice < p.originalPrice;
@@ -47,10 +44,6 @@ export default function ProductCard({ product: p }) {
         <div className="actions">
           {p.stock < 1 ? (
             <button type="button" className="btn" disabled>Hết hàng</button>
-          ) : !token ? (
-            <button type="button" className="btn btn-outline" onClick={goLogin} title="Đăng nhập để thêm vào giỏ">
-              <Icon name="lock" /><span>Đăng nhập để mua</span>
-            </button>
           ) : (
             <button type="button" className="btn" onClick={add} disabled={busy}>Thêm vào giỏ</button>
           )}

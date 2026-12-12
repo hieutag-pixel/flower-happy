@@ -2,7 +2,7 @@ const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Discount = require('../models/Discount');
 const Cart = require('../models/Cart');
-const { getOrCreateCart, buildCartResponse } = require('./cartController');
+const { getOrCreateCart, buildCartResponse, buildGuestCart } = require('./cartController');
 const {
   AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode, calcShipping, checkDeliveryDate, checkReceiver, checkTimeSlot, applyRefund, withUserLock,
 } = require('../utils/helpers');
@@ -11,14 +11,19 @@ const {
 const usedByUser = (discountId, userId) =>
   Order.countDocuments({ user: userId, discount: discountId, status: { $ne: 'cancelled' } });
 
-// Áp dụng mã giảm giá cho tài khoản userId, trả về { discount, amount }
+// Áp dụng mã giảm giá cho tài khoản userId, trả về { discount, amount }.
+// userId = null: khách chưa đăng nhập xem thử ở giỏ hàng / thanh toán. Lúc đặt hàng (đã đăng nhập) máy chủ kiểm tra lại đủ.
 const applyDiscount = async (code, subTotal, userId) => {
   if (!code) return { discount: null, amount: 0 };
   const discount = await Discount.findOne({ code: String(code).trim().toUpperCase() });
   if (!discount) throw new AppError('Mã giảm giá không tồn tại');
-  if (!discount.isForUser(userId)) throw new AppError('Mã giảm giá này không áp dụng cho tài khoản của bạn');
-  if ((await usedByUser(discount._id, userId)) >= discount.perUserLimit)
-    throw new AppError('Bạn đã dùng hết lượt của mã giảm giá này');
+  if (!userId) {
+    if (discount.assignedUsers.length) throw new AppError('Mã này dành riêng cho tài khoản được tặng, vui lòng đăng nhập để dùng');
+  } else {
+    if (!discount.isForUser(userId)) throw new AppError('Mã giảm giá này không áp dụng cho tài khoản của bạn');
+    if ((await usedByUser(discount._id, userId)) >= discount.perUserLimit)
+      throw new AppError('Bạn đã dùng hết lượt của mã giảm giá này');
+  }
   try {
     return { discount, amount: discount.calculate(subTotal) };
   } catch (e) {
@@ -44,10 +49,11 @@ const restock = async (order) => {
   if (order.discount) await Discount.updateOne({ _id: order.discount }, { $inc: { usedCount: -1 } });
 };
 
-// POST /api/orders/preview  { discountCode } - Xem trước tổng tiền ở trang thanh toán
+// POST /api/orders/preview  { discountCode, items? } - Xem trước tổng tiền ở giỏ hàng và trang thanh toán.
+// Chưa đăng nhập: gửi kèm items (giỏ trong trình duyệt) để tính.
 exports.preview = asyncHandler(async (req, res) => {
-  const cart = await buildCartResponse(await getOrCreateCart(req.user._id));
-  const { discount, amount } = await applyDiscount(req.body.discountCode, cart.subTotal, req.user._id);
+  const cart = req.user ? await buildCartResponse(await getOrCreateCart(req.user._id)) : await buildGuestCart(req.body.items);
+  const { discount, amount } = await applyDiscount(req.body.discountCode, cart.subTotal, req.user ? req.user._id : null);
   const shippingFee = calcShipping(cart.subTotal);
   res.json({
     success: true,

@@ -1,17 +1,20 @@
-// Giỏ hàng: đổi số lượng, xoá, tạm tính
-import { useEffect, useState } from 'react';
+// Giỏ hàng: đổi số lượng, xoá, tạm tính, mã giảm giá.
+// Chưa đăng nhập vẫn dùng được: giỏ lưu trong trình duyệt (lib/guestCart.js), máy chủ chỉ tính giá.
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { VariantInfo } from '../components/OrderBits.jsx';
+import DiscountBox from '../components/DiscountBox.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { api } from '../lib/api.js';
 import { money } from '../lib/format.js';
-import { useTitle } from '../lib/hooks.js';
+import { cartDiscount, fetchGuestCart, guestCart, guestIndex } from '../lib/guestCart.js';
+import { useCustomer, useTitle } from '../lib/hooks.js';
 import { toast } from '../lib/toast.js';
 import { confirmDialog } from '../lib/dialog.js';
 import { PATHS } from '../paths.js';
 
 // max: số tối đa dòng này được đặt = tồn kho trừ các dòng khác cùng sản phẩm (khác số cành)
-function CartRow({ item: i, max, onChange }) {
+function CartRow({ item: i, max, onChange, guest }) {
   // Tên kèm loại (mẫu gốc / mẫu tuỳ chỉnh) để biết đang bỏ dòng nào khi cùng sản phẩm có nhiều dòng
   const label = i.variantLabel ? `${i.product.name} (${i.variantLabel})` : i.product.name;
   const [q, setQ] = useState(String(i.quantity));
@@ -19,12 +22,16 @@ function CartRow({ item: i, max, onChange }) {
   const atMax = i.quantity >= max;
 
   const update = async (n) => {
-    try { onChange((await api(`/cart/items/${i._id}`, { method: 'PUT', body: { quantity: n } })).data); }
-    catch (e) { toast(e.message, 'err'); setQ(String(i.quantity)); }
+    try {
+      if (guest) { guestCart.setQuantity(guestIndex(i._id), n); onChange(await fetchGuestCart()); return; }
+      onChange((await api(`/cart/items/${i._id}`, { method: 'PUT', body: { quantity: n } })).data);
+    } catch (e) { toast(e.message, 'err'); setQ(String(i.quantity)); }
   };
   const remove = async () => {
     try {
-      const { data } = await api(`/cart/items/${i._id}`, { method: 'DELETE' });
+      let data;
+      if (guest) { guestCart.remove(guestIndex(i._id)); data = await fetchGuestCart(); }
+      else ({ data } = await api(`/cart/items/${i._id}`, { method: 'DELETE' }));
       toast(`Đã bỏ "${label}" khỏi giỏ hàng`);
       onChange(data, true);
     } catch (e) { toast(e.message, 'err'); }
@@ -73,16 +80,51 @@ function CartRow({ item: i, max, onChange }) {
 
 export default function Cart() {
   useTitle('Giỏ hàng');
-  const { refreshCount } = useCart();
+  const { refreshCount, merging } = useCart();
+  const { token } = useCustomer();
+  const guest = !token;
   const navigate = useNavigate();
   const [cart, setCart] = useState(null);
   const [error, setError] = useState('');
+  const [applied, setApplied] = useState(cartDiscount.get()); // mã giảm giá, mang sang trang thanh toán
+  const [totals, setTotals] = useState(null);
+  const [vouchers, setVouchers] = useState([]);
 
   useEffect(() => {
+    if (merging) return; // vừa đăng nhập, đang chuyển giỏ tạm vào tài khoản
     let alive = true;
-    api('/cart').then(({ data }) => alive && setCart(data)).catch((e) => alive && setError(e.message));
+    (guest ? fetchGuestCart() : api('/cart').then((r) => r.data))
+      .then((data) => alive && setCart(data))
+      .catch((e) => alive && setError(e.message));
     return () => { alive = false; };
-  }, []);
+  }, [guest, merging]);
+
+  // Tính tiền với mã giảm giá. Lỗi (mã sai) thì ném ra để ô mã báo lỗi và giữ mã cũ
+  const preview = useCallback(async (code) => {
+    const body = { discountCode: code };
+    if (guest) body.items = guestCart.read();
+    const { data } = await api('/orders/preview', { method: 'POST', body });
+    setTotals(data);
+    if (!guest) api('/discounts/my').then(({ data: list }) => setVouchers(list)).catch(() => {});
+    return data;
+  }, [guest]);
+
+  // Giỏ đổi (số lượng, xoá) thì tính lại; mã không còn dùng được (giỏ ít đi) thì bỏ mã
+  useEffect(() => {
+    if (!cart || !cart.items.length) { setTotals(null); return; }
+    preview(applied).catch((e) => {
+      if (!applied) return;
+      toast(`Đã bỏ mã ${applied}: ${e.message}`, 'err');
+      setApplied(''); cartDiscount.set('');
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart]);
+
+  const applyCode = async (code) => {
+    await preview(code);
+    setApplied(code);
+    cartDiscount.set(code);
+  };
 
   // removed: vừa bỏ một sản phẩm. Giỏ trống thì đưa khách về trang chủ để chọn hoa tiếp
   const onChange = (data, removed = false) => {
@@ -110,7 +152,7 @@ export default function Cart() {
               <table className="table cart-table">
                 <tbody>
                   <tr><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th><th></th></tr>
-                  {items.map((i) => <CartRow key={i._id} item={i} max={maxOf(i)} onChange={onChange} />)}
+                  {items.map((i) => <CartRow key={i._id} item={i} max={maxOf(i)} onChange={onChange} guest={guest} />)}
                 </tbody>
               </table>
             )}
@@ -118,8 +160,16 @@ export default function Cart() {
         <div className="panel">
           <h3>Tạm tính</h3>
           <div className="summary-line"><span>Tiền hàng</span><b>{money(cart?.subTotal || 0)}</b></div>
-          <p className="muted" style={{ fontSize: 13 }}>Phí giao hàng và mã giảm giá được áp dụng ở bước thanh toán.</p>
-          {items.length > 0 && <Link to={PATHS.checkout} className="btn btn-block">Tiến hành đặt hàng</Link>}
+          {items.length > 0 && (
+            <>
+              <DiscountBox applied={applied} onApply={applyCode} vouchers={vouchers} id="cartDiscount" />
+              <div className="summary-line"><span>Giảm giá</span><span>{totals?.discountAmount ? `-${money(totals.discountAmount)}` : '0đ'}</span></div>
+              <div className="summary-line"><span>Phí giao hàng</span><span>{totals ? (totals.shippingFee ? money(totals.shippingFee) : 'Miễn phí') : ''}</span></div>
+              <div className="summary-line summary-total"><span>Tạm tính</span><span>{totals ? money(totals.total) : ''}</span></div>
+              {guest && <p className="muted" style={{ fontSize: 13 }}>Bạn chưa đăng nhập: vẫn điền thông tin thanh toán được, bấm Đặt hàng mới cần đăng nhập. Mã riêng của tài khoản hiện sau khi đăng nhập.</p>}
+              <Link to={PATHS.checkout} className="btn btn-block" style={{ marginTop: 10 }}>Tiến hành đặt hàng</Link>
+            </>
+          )}
           <Link to={PATHS.products} className="btn btn-outline btn-block" style={{ marginTop: 10 }}>Tiếp tục mua sắm</Link>
         </div>
       </div>
