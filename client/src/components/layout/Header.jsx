@@ -70,7 +70,7 @@ export default function Header() {
           >
             <Icon name="menu" />
           </button>
-          <Link to={PATHS.home} className="logo"><img src="/images/logo-sm.png" alt="Flowers Happy" /></Link>
+          <Link to={PATHS.home} className="logo"><img src="/images/logo.png" alt="Flowers Happy" /></Link>
           <nav id="site-nav" className={menuOpen ? 'nav open' : 'nav'}>
             {NAV.map(([to, text]) => (
               <NavLink key={to} to={to} end className={({ isActive }) => (isActive ? 'active' : '')}>{text}</NavLink>

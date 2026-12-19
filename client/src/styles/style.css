@@ -253,6 +253,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 /* Footer */
 .footer { background: var(--brown-dark); color: #f5e6d8; padding: 44px 0 20px; margin-top: 40px; }
 .footer h4 { color: #fff; font-size: 18px; }
+.footer .footer-logo { display: inline-block; padding: 0; margin-bottom: 14px; opacity: 1; }
+.footer .footer-logo img { height: 96px; width: auto; }
 .footer .cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 32px; }
 .footer a { display: block; padding: 3px 0; opacity: .85; }
 .footer a:hover { opacity: 1; }

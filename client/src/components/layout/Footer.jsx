@@ -8,7 +8,7 @@ export default function Footer() {
       <div className="container">
         <div className="cols">
           <div>
-            <h4>Flowers Happy</h4>
+            <Link to={PATHS.home} className="footer-logo"><img src="/images/logotrang.png" alt="Flowers Happy" /></Link>
             <p>Tiệm hoa tươi gửi trọn yêu thương trong từng đoá hoa. Thiết kế theo yêu cầu, giao nhanh trong ngày.</p>
           </div>
           <div>
