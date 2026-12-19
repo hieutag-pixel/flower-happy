@@ -5,6 +5,7 @@ const CustomOrder = require('../models/CustomOrder');
 const Category = require('../models/Category');
 const FlowerType = require('../models/FlowerType');
 const Color = require('../models/Color');
+const { sendOrderPlacedMail, mailInBackground } = require('../utils/mailer');
 const {
   AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode,
   shippingConfig, calcShipping, todayVN, checkDeliveryDate, checkReceiver, checkTimeSlot, applyRefund, withUserLock,
@@ -161,6 +162,7 @@ exports.create = asyncHandler(withUserLock('custom-order', async (req, res) => {
     await returnStems(calc.flowers);
     throw e;
   }
+  mailInBackground(sendOrderPlacedMail(req.user, order, 'custom'), `xác nhận đơn ${order.code}`, req.user.email);
   res.status(201).json({ success: true, message: 'Đã gửi đơn đặt hoa theo yêu cầu', data: order });
 }));
 

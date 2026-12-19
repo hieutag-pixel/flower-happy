@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Address = require('../models/Address');
 const { AppError, asyncHandler, isPhone, passwordError } = require('../utils/helpers');
-const { sendWelcomeMail } = require('../utils/mailer');
+const { sendWelcomeMail, sendPasswordChangedMail, mailInBackground } = require('../utils/mailer');
 
 const signToken = (user) =>
   jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
@@ -24,7 +24,7 @@ exports.register = asyncHandler(async (req, res) => {
   // Địa chỉ lúc đăng ký thành địa chỉ mặc định: trang thanh toán hiện sẵn, khách không phải nhập lại
   await Address.create({ user: user._id, receiverName: user.fullName, receiverPhone: user.phone, detail: address, isDefault: true });
   // Gửi mail chào mừng ở nền: mail lỗi (sai cấu hình, mất mạng) không làm hỏng việc đăng ký
-  sendWelcomeMail(user).catch((e) => console.warn(`⚠️  Chưa gửi được mail chào mừng tới ${user.email}: ${e.message}`));
+  mailInBackground(sendWelcomeMail(user), 'chào mừng', user.email); // không chờ, gửi lỗi vẫn đăng ký được
   res.status(201).json({ success: true, message: 'Đăng ký thành công', token: signToken(user), data: user });
 });
 
@@ -66,6 +66,7 @@ exports.changePassword = asyncHandler(async (req, res) => {
   if (currentPassword === newPassword) throw new AppError('Mật khẩu mới phải khác mật khẩu hiện tại');
   user.password = newPassword;
   await user.save();
+  mailInBackground(sendPasswordChangedMail(user), 'báo đổi mật khẩu', user.email);
   res.json({ success: true, message: 'Đổi mật khẩu thành công' });
 });
 

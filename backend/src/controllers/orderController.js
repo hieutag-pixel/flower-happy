@@ -3,6 +3,7 @@ const Product = require('../models/Product');
 const Discount = require('../models/Discount');
 const Cart = require('../models/Cart');
 const { getOrCreateCart, buildCartResponse, buildGuestCart } = require('./cartController');
+const { sendOrderPlacedMail, mailInBackground } = require('../utils/mailer');
 const {
   AppError, asyncHandler, getPaging, escapeRegex, orderCodePrefix, orderCode, calcShipping, checkDeliveryDate, checkReceiver, checkTimeSlot, applyRefund, withUserLock,
 } = require('../utils/helpers');
@@ -193,6 +194,7 @@ exports.create = asyncHandler(withUserLock('order', async (req, res) => {
   if (discount) await Discount.updateOne({ _id: discount._id }, { $inc: { usedCount: 1 } });
   await Cart.updateOne({ user: req.user._id }, { items: [] });
 
+  mailInBackground(sendOrderPlacedMail(req.user, order, 'shop'), `xác nhận đơn ${order.code}`, req.user.email);
   res.status(201).json({ success: true, message: 'Đặt hàng thành công!', data: order });
 }));
 
