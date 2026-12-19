@@ -224,7 +224,7 @@ export default function CustomOrder() {
     return { style: st, lines, flowerTotal, stylePrice, subTotal, ship, total: subTotal + ship, stems: lines.reduce((s, l) => s + l.stems, 0), colors };
   }, [opts, style, stems]);
 
-  const deliveryOk = Boolean(book.selected && book.mode === 'view' && (deliveryDate || opts?.minDeliveryDate));
+  const deliveryOk = Boolean(book.selected && !book.open && (deliveryDate || opts?.minDeliveryDate));
   const stepDone = {
     style: Boolean(calc?.style),
     flowers: Boolean(calc?.lines.length),

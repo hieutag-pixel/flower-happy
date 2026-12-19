@@ -31,7 +31,7 @@ function useAuthForm(path, prepare) {
       setTimeout(() => navigate(safeNext(params.get('next')), { replace: true }), 600);
     } catch (err) {
       // Lỗi từ server: gắn vào ô liên quan để khách thấy ngay chỗ cần sửa
-      const field = /email/i.test(err.message) ? 'email' : /mật khẩu/i.test(err.message) ? 'password' : /điện thoại/i.test(err.message) ? 'phone' : null;
+      const field = /email/i.test(err.message) ? 'email' : /mật khẩu/i.test(err.message) ? 'password' : /điện thoại/i.test(err.message) ? 'phone' : /địa chỉ/i.test(err.message) ? 'address' : null;
       if (field && form.elements.namedItem(field)) fieldError(form, field, err.message);
       else toast(err.message, 'err');
       setBusy(false);
@@ -81,7 +81,12 @@ export function RegisterPage() {
         <h1 style={{ textAlign: 'center' }}>Tạo tài khoản</h1>
         <div className="field"><label htmlFor="reg-name">Họ tên</label><input id="reg-name" name="fullName" required autoComplete="name" /></div>
         <div className="field"><label htmlFor="reg-email">Email</label><input id="reg-email" type="email" name="email" required autoComplete="email" /></div>
-        <div className="field"><label htmlFor="reg-phone">Số điện thoại</label><input id="reg-phone" name="phone" type="tel" pattern="0[0-9]{9}" title="10 số, bắt đầu bằng 0" autoComplete="tel" /></div>
+        <div className="field"><label htmlFor="reg-phone">Số điện thoại</label><input id="reg-phone" name="phone" type="tel" required pattern="0[0-9]{9}" title="10 số, bắt đầu bằng 0" inputMode="tel" autoComplete="tel" /></div>
+        <div className="field">
+          <label htmlFor="reg-address">Địa chỉ giao hàng</label>
+          <input id="reg-address" name="address" required autoComplete="street-address" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố" aria-describedby="reg-address-hint" />
+          <small id="reg-address-hint" className="muted">Lưu làm địa chỉ mặc định, hiện sẵn khi bạn đặt hàng.</small>
+        </div>
         <div className="field"><label htmlFor="reg-password">Mật khẩu</label><input id="reg-password" type="password" name="password" minLength={8} required autoComplete="new-password" aria-describedby="reg-password-hint" /><small id="reg-password-hint" className="muted">{PASSWORD_HINT}</small></div>
         <div className="field"><label htmlFor="reg-confirm">Nhập lại mật khẩu</label><input id="reg-confirm" type="password" name="confirm" minLength={8} required autoComplete="new-password" /></div>
         <button className="btn btn-block" disabled={busy}>Đăng ký</button>

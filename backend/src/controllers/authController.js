@@ -12,12 +12,17 @@ const signToken = (user) =>
 // POST /api/auth/register - Đăng ký
 exports.register = asyncHandler(async (req, res) => {
   const { fullName, email, password, phone } = req.body;
+  const address = String(req.body.address || '').trim(); // địa chỉ giao hàng -> thành địa chỉ mặc định trong sổ địa chỉ
   if (!fullName || !email || !password) throw new AppError('Vui lòng nhập đủ họ tên, email, mật khẩu');
-  if (phone && !isPhone(phone)) throw new AppError('Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)');
+  if (!phone) throw new AppError('Vui lòng nhập số điện thoại');
+  if (!isPhone(phone)) throw new AppError('Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)');
+  if (!address) throw new AppError('Vui lòng nhập địa chỉ giao hàng');
   if (passwordError(password)) throw new AppError(passwordError(password));
   const exists = await User.findOne({ email: String(email).toLowerCase() });
   if (exists) throw new AppError('Email đã được sử dụng');
   const user = await User.create({ fullName, email, password, phone, role: 'client' });
+  // Địa chỉ lúc đăng ký thành địa chỉ mặc định: trang thanh toán hiện sẵn, khách không phải nhập lại
+  await Address.create({ user: user._id, receiverName: user.fullName, receiverPhone: user.phone, detail: address, isDefault: true });
   // Gửi mail chào mừng ở nền: mail lỗi (sai cấu hình, mất mạng) không làm hỏng việc đăng ký
   sendWelcomeMail(user).catch((e) => console.warn(`⚠️  Chưa gửi được mail chào mừng tới ${user.email}: ${e.message}`));
   res.status(201).json({ success: true, message: 'Đăng ký thành công', token: signToken(user), data: user });

@@ -32,6 +32,12 @@ export default function Checkout() {
   const [totals, setTotals] = useState(null);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false); // chặn gửi hai lần liền trước khi nút kịp bị khoá
+  const formRef = useRef(null);
+  // Giữ lại ngày giờ giao, thiệp, ghi chú, cách trả tiền khi đi đăng nhập rồi quay lại
+  const saveDraft = () => {
+    const f = formRef.current ? Object.fromEntries(new FormData(formRef.current)) : {};
+    checkoutDraft.save({ deliveryDate: f.deliveryDate, deliveryTimeSlot: f.deliveryTimeSlot, cardMessage: f.cardMessage, note: f.note, payment });
+  };
 
   // Tính tiền với mã đang dùng. Lỗi (mã không còn dùng được) thì ném ra để bỏ mã
   const refreshTotals = useCallback(async (code) => {
@@ -81,7 +87,7 @@ export default function Checkout() {
 
     // Chưa đăng nhập: giữ lại thông tin đã điền rồi chuyển sang đăng nhập, đăng nhập xong quay lại trang này
     if (guest) {
-      checkoutDraft.save({ deliveryDate: f.deliveryDate, deliveryTimeSlot: f.deliveryTimeSlot, cardMessage: f.cardMessage, note: f.note, payment });
+      saveDraft();
       toast('Vui lòng đăng nhập để đặt hàng. Thông tin bạn vừa điền được giữ lại.');
       navigate(`${PATHS.login}?next=${encodeURIComponent(PATHS.checkout)}`);
       return;
@@ -125,7 +131,7 @@ export default function Checkout() {
   return (
     <main className="container">
       <h1 className="page-title">Thanh toán</h1>
-      <form noValidate className="two-col" onSubmit={onSubmit}>
+      <form noValidate className="two-col" onSubmit={onSubmit} ref={formRef}>
         <div className="panel">
           <h3>Địa chỉ nhận hàng</h3>
 

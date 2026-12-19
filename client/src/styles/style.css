@@ -598,33 +598,19 @@ a:focus-visible, button:focus-visible, [role="radio"]:focus-visible, input:focus
 }
 
 /* ===== Địa chỉ nhận hàng ở trang thanh toán (kiểu sổ địa chỉ TikTok Shop) ===== */
-.addr-card { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--paper); margin-bottom: 6px; }
-.addr-card > .ico { flex: none; color: var(--brown); margin-top: 3px; }
+.addr-sel { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--paper); margin-bottom: 6px; }
+.addr-sel > .ico { flex: none; color: var(--brown); margin-top: 3px; }
 .addr-body { flex: 1; min-width: 0; display: block; text-align: left; }
 .addr-name { font-size: 15px; }
 .addr-phone { color: var(--muted); font-weight: 400; margin-left: 6px; }
 .addr-text { color: var(--ink); font-size: 14px; overflow-wrap: anywhere; }
 .addr-default { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--brown); background: #fbe9df; border: 1px solid #f0c9b6; border-radius: 4px; padding: 0 6px; line-height: 20px; }
 .addr-book { border: 1px solid var(--line); border-radius: 12px; padding: 4px 14px 14px; margin-bottom: 6px; }
-.addr-add { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 14px 2px; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; min-height: 48px; }
-.addr-add span { display: inline-flex; align-items: center; gap: 8px; }
-.addr-add span:last-child { font-size: 22px; color: var(--muted); }
-.addr-add:hover { color: var(--brown); }
 .addr-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 2px; border-bottom: 1px solid var(--line); }
 .addr-pick { flex: 1; display: flex; gap: 12px; align-items: flex-start; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; min-width: 0; }
 .addr-radio { flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: 50%; border: 2px solid var(--line); background: #fff; }
 .addr-row.on .addr-radio { border-color: var(--brown); box-shadow: inset 0 0 0 4px #fff; background: var(--brown); }
-.addr-edit { flex: none; font-size: 14px; color: var(--rose); }
-.addr-pick:focus-visible, .addr-add:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
-.addr-editor { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--paper); margin-bottom: 6px; }
-.addr-editor-title { font-weight: 700; margin-bottom: 10px; color: var(--brown-dark); }
-.addr-check { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: -4px 0 12px; }
-.addr-check input { width: auto; }
-.addr-editor-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.addr-delete { margin-left: auto; color: var(--danger); }
-@media (max-width: 600px) {
-  .addr-edit { min-height: 44px; display: inline-flex; align-items: center; }
-}
+.addr-pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
 
 /* ===== Đặt hoa theo yêu cầu: thanh tiến trình các bước (kiểu Shopee) ===== */
 .step-sentinel { height: 1px; margin-bottom: -1px; }
@@ -722,3 +708,19 @@ a:focus-visible, button:focus-visible, [role="radio"]:focus-visible, input:focus
 .style-scroll.flower-grid > .flower-tile { scroll-snap-align: start; }
 @media (max-width: 1000px) { .style-scroll.flower-grid { grid-template-columns: none; grid-auto-columns: calc((100% - 24px) / 3); } }
 @media (max-width: 600px) { .style-scroll.flower-grid { grid-template-columns: none; grid-auto-columns: calc((100% - 10px) / 2); gap: 10px; } }
+
+/* Popup Sổ địa chỉ (trang thanh toán, đặt theo yêu cầu). Nằm dưới hộp xác nhận xoá (z-index 1000) */
+.addr-modal-backdrop { z-index: 900; }
+.dialog.addr-modal { max-width: 560px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.addr-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+.addr-modal-head h3 { margin: 0; }
+.addr-modal-x { width: 44px; height: 44px; border: 0; background: none; font-size: 28px; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 50%; }
+.addr-modal-x:hover { color: var(--brown); background: var(--cream); }
+.addr-modal-list { border-top: 1px solid var(--line); }
+.addr-row-actions { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 14px; }
+.addr-row-actions .link.danger { color: var(--danger); }
+.addr-form h4 { margin: 4px 0 12px; }
+.addr-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+@media (max-width: 600px) {
+  .addr-row-actions .link { min-height: 32px; display: inline-flex; align-items: center; }
+}
