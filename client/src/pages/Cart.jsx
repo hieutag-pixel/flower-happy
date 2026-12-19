@@ -86,7 +86,8 @@ export default function Cart() {
   const navigate = useNavigate();
   const [cart, setCart] = useState(null);
   const [error, setError] = useState('');
-  const [applied, setApplied] = useState(cartDiscount.get()); // mã giảm giá, mang sang trang thanh toán
+  // Mã giảm giá chỉ dùng khi đã đăng nhập; mã áp dụng ở đây được mang sang trang thanh toán
+  const [applied, setApplied] = useState(() => (token ? cartDiscount.get() : ''));
   const [totals, setTotals] = useState(null);
   const [vouchers, setVouchers] = useState([]);
 
@@ -99,9 +100,12 @@ export default function Cart() {
     return () => { alive = false; };
   }, [guest, merging]);
 
+  // Đăng xuất / chưa đăng nhập thì bỏ mã đang nhớ
+  useEffect(() => { if (guest) { setApplied(''); cartDiscount.set(''); } }, [guest]);
+
   // Tính tiền với mã giảm giá. Lỗi (mã sai) thì ném ra để ô mã báo lỗi và giữ mã cũ
   const preview = useCallback(async (code) => {
-    const body = { discountCode: code };
+    const body = { discountCode: guest ? '' : code };
     if (guest) body.items = guestCart.read();
     const { data } = await api('/orders/preview', { method: 'POST', body });
     setTotals(data);
@@ -162,11 +166,13 @@ export default function Cart() {
           <div className="summary-line"><span>Tiền hàng</span><b>{money(cart?.subTotal || 0)}</b></div>
           {items.length > 0 && (
             <>
-              <DiscountBox applied={applied} onApply={applyCode} vouchers={vouchers} id="cartDiscount" />
+              {guest
+                ? <p className="discount-login">Bạn phải <Link to={`${PATHS.login}?next=${encodeURIComponent(PATHS.cart)}`}>đăng nhập</Link> mới áp dụng được mã giảm giá.</p>
+                : <DiscountBox applied={applied} onApply={applyCode} vouchers={vouchers} id="cartDiscount" />}
               <div className="summary-line"><span>Giảm giá</span><span>{totals?.discountAmount ? `-${money(totals.discountAmount)}` : '0đ'}</span></div>
               <div className="summary-line"><span>Phí giao hàng</span><span>{totals ? (totals.shippingFee ? money(totals.shippingFee) : 'Miễn phí') : ''}</span></div>
               <div className="summary-line summary-total"><span>Tạm tính</span><span>{totals ? money(totals.total) : ''}</span></div>
-              {guest && <p className="muted" style={{ fontSize: 13 }}>Bạn chưa đăng nhập: vẫn điền thông tin thanh toán được, bấm Đặt hàng mới cần đăng nhập. Mã riêng của tài khoản hiện sau khi đăng nhập.</p>}
+              {guest && <p className="muted" style={{ fontSize: 13 }}>Bạn chưa đăng nhập: vẫn xem và điền thông tin thanh toán được, bấm Đặt hàng mới cần đăng nhập.</p>}
               <Link to={PATHS.checkout} className="btn btn-block" style={{ marginTop: 10 }}>Tiến hành đặt hàng</Link>
             </>
           )}

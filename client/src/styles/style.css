@@ -710,3 +710,10 @@ a:focus-visible, button:focus-visible, [role="radio"]:focus-visible, input:focus
   .flower-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .flower-tile .stem-ctrl button { width: 34px; height: 36px; }
 }
+
+/* Giỏ hàng khi chưa đăng nhập: nhắc đăng nhập để dùng mã giảm giá */
+.discount-login { margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--cream); font-size: 14px; }
+.discount-login a { font-weight: 600; }
+.addr-change { flex: none; white-space: nowrap; align-self: center; }
+.coupon-hint { margin: -2px 0 6px; text-align: right; font-size: 13px; }
+
