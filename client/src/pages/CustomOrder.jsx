@@ -4,6 +4,7 @@
 // nên không có bước chọn tông màu riêng.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AddressSection, fullAddress, useAddressBook } from '../components/AddressBook.jsx';
 import GuestNotice from '../components/GuestNotice.jsx';
 import Icon from '../components/Icon.jsx';
 import { BankBox, TIME_SLOTS, VnpayOption } from '../components/OrderBits.jsx';
@@ -66,8 +67,9 @@ function FlowerTile({ f, value, max, colorDot, onSet }) {
   );
 }
 
-// Dải kiểu dáng lướt ngang: hiện 4 thẻ một lần (điện thoại 2 thẻ), nút ‹ › để qua lại
-function StyleCarousel({ children, count }) {
+// Dải lướt ngang có nút ‹ › (mỗi lần bấm lướt đúng 1 cột).
+// Kiểu dáng: 1 hàng, 4 thẻ một lần. Loại hoa: 2 hàng x 4 cột (lưới 4x2), điện thoại 2 cột.
+function Carousel({ children, count, label, className = '', scrollRef }) {
   const ref = useRef(null);
   const [edge, setEdge] = useState({ start: true, end: true });
   const update = useCallback(() => {
@@ -80,19 +82,20 @@ function StyleCarousel({ children, count }) {
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, [update, count]);
-  // Mỗi lần bấm lướt đúng 1 thẻ
   const go = (dir) => {
     const el = ref.current;
-    const card = el?.querySelector('.style-card');
-    if (!card) return;
+    const item = el?.firstElementChild;
+    if (!item) return;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 12;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollBy({ left: dir * (card.getBoundingClientRect().width + 12), behavior: reduce ? 'auto' : 'smooth' });
+    el.scrollBy({ left: dir * (item.getBoundingClientRect().width + gap), behavior: reduce ? 'auto' : 'smooth' });
   };
+  const setRef = (node) => { ref.current = node; if (scrollRef) scrollRef.current = node; };
   return (
     <div className="style-carousel">
-      <button type="button" className="carousel-btn prev" aria-label="Kiểu dáng trước" disabled={edge.start} onClick={() => go(-1)}>‹</button>
-      <div className="style-scroll" ref={ref} onScroll={update}>{children}</div>
-      <button type="button" className="carousel-btn next" aria-label="Kiểu dáng tiếp theo" disabled={edge.end} onClick={() => go(1)}>›</button>
+      <button type="button" className="carousel-btn prev" aria-label={`${label} trước`} disabled={edge.start} onClick={() => go(-1)}>‹</button>
+      <div className={`style-scroll ${className}`} ref={setRef} onScroll={update}>{children}</div>
+      <button type="button" className="carousel-btn next" aria-label={`${label} tiếp theo`} disabled={edge.end} onClick={() => go(1)}>›</button>
     </div>
   );
 }
@@ -162,7 +165,7 @@ export default function CustomOrder() {
   const [stems, setStems] = useState({}); // { flowerTypeId: số cành }
   const [note, setNote] = useState('');
   const [cardMessage, setCardMessage] = useState('');
-  const [receiver, setReceiver] = useState({ receiverName: '', receiverPhone: '', shippingAddress: '' });
+  const book = useAddressBook(token); // địa chỉ giao: lấy từ sổ địa chỉ, nút Thay đổi để chọn / thêm / sửa
   const [payment, setPayment] = useState('COD');
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false); // chặn gửi hai lần liền trước khi nút kịp bị khoá
@@ -180,24 +183,6 @@ export default function CustomOrder() {
     api('/custom-orders/options').then(({ data }) => alive && setOpts(data)).catch((e) => alive && setError(e.message));
     return () => { alive = false; };
   }, []);
-
-  // Điền sẵn người nhận + địa chỉ mặc định khi đã đăng nhập
-  useEffect(() => {
-    if (!token) return;
-    let alive = true;
-    Promise.all([api('/auth/me'), api('/addresses')])
-      .then(([{ data: me }, { data: addrs }]) => {
-        if (!alive) return;
-        const a = addrs.find((x) => x.isDefault) || addrs[0];
-        setReceiver({
-          receiverName: a ? a.receiverName : me.fullName || '',
-          receiverPhone: a ? a.receiverPhone : me.phone || '',
-          shippingAddress: a ? [a.detail, a.ward, a.province].filter(Boolean).join(', ') : '',
-        });
-      })
-      .catch(() => { /* bỏ qua, khách tự nhập */ });
-    return () => { alive = false; };
-  }, [token]);
 
   // Đã đăng nhập và có lựa chọn lưu tạm: điền lại (bỏ qua kiểu dáng / loại hoa không còn, giữ giới hạn)
   useEffect(() => {
@@ -239,7 +224,7 @@ export default function CustomOrder() {
     return { style: st, lines, flowerTotal, stylePrice, subTotal, ship, total: subTotal + ship, stems: lines.reduce((s, l) => s + l.stems, 0), colors };
   }, [opts, style, stems]);
 
-  const deliveryOk = Boolean(receiver.receiverName.trim() && /^0\d{9}$/.test(receiver.receiverPhone.trim()) && receiver.shippingAddress.trim() && (deliveryDate || opts?.minDeliveryDate));
+  const deliveryOk = Boolean(book.selected && book.mode === 'view' && (deliveryDate || opts?.minDeliveryDate));
   const stepDone = {
     style: Boolean(calc?.style),
     flowers: Boolean(calc?.lines.length),
@@ -282,6 +267,8 @@ export default function CustomOrder() {
     const c = calc;
     if (!c.style) { toast('Vui lòng chọn kiểu dáng', 'err'); stylesRef.current?.scrollIntoView({ block: 'center' }); return; }
     if (!c.lines.length) { toast('Vui lòng chọn ít nhất một loại hoa', 'err'); flowersRef.current?.scrollIntoView({ block: 'center' }); return; }
+    const addr = book.require(); // chưa có / đang sửa địa chỉ thì đã báo, cuộn tới bước Giao hàng
+    if (!addr) { deliveryRef.current?.scrollIntoView({ block: 'start' }); return; }
     const form = formRef.current;
     const bad = [...form.querySelectorAll('[required]')].find((i) => !i.checkValidity());
     if (bad) { const msg = viMessage(bad); showFieldError(bad, msg); toast(msg, 'err'); bad.focus(); return; }
@@ -290,9 +277,9 @@ export default function CustomOrder() {
       style,
       flowers: c.lines.map((l) => ({ flowerType: l._id, stems: l.stems })),
       note,
-      receiverName: receiver.receiverName.trim(),
-      receiverPhone: receiver.receiverPhone.trim(),
-      shippingAddress: receiver.shippingAddress.trim(),
+      receiverName: addr.receiverName,
+      receiverPhone: addr.receiverPhone,
+      shippingAddress: fullAddress(addr),
       deliveryDate: f.get('deliveryDate'),
       deliveryTimeSlot: f.get('deliveryTimeSlot'),
       cardMessage,
@@ -309,7 +296,7 @@ export default function CustomOrder() {
       setTimeout(() => navigate(`${PATHS.orders}?type=custom&new=${encodeURIComponent(data.code)}`), 900);
     } catch (err) {
       const m = err.message;
-      const field = /điện thoại/i.test(m) ? 'receiverPhone' : /ngày giao/i.test(m) ? 'deliveryDate' : /khung giờ/i.test(m) ? 'deliveryTimeSlot' : /người nhận/i.test(m) ? 'receiverName' : null;
+      const field = /ngày giao/i.test(m) ? 'deliveryDate' : /khung giờ/i.test(m) ? 'deliveryTimeSlot' : null;
       if (field && form.elements.namedItem(field)) fieldError(form, field, m);
       else toast(m, 'err');
       submitting.current = false;
@@ -317,7 +304,6 @@ export default function CustomOrder() {
     }
   };
 
-  const setR = (k) => (e) => setReceiver((r) => ({ ...r, [k]: e.target.value }));
   const c = calc;
 
   return (
@@ -338,7 +324,7 @@ export default function CustomOrder() {
               {error ? <div className="empty">{error}</div>
                 : !opts ? <p className="muted">Đang tải…</p>
                 : !opts.styles.length ? <p className="muted">Cửa hàng chưa có kiểu dáng nào.</p>
-                : <StyleCarousel count={opts.styles.length}>{opts.styles.map((s) => (
+                : <Carousel count={opts.styles.length} label="Kiểu dáng">{opts.styles.map((s) => (
                   <label key={s._id} className={style === s._id ? 'style-card on' : 'style-card'}>
                     <input type="radio" name="style" value={s._id} checked={style === s._id} onChange={() => setStyle(s._id)} />
                     {s.image ? <img className="style-img" src={s.image} alt={`Minh hoạ kiểu ${s.name}`} loading="lazy" /> : <span className="style-img empty"><Icon name="flower" /></span>}
@@ -346,7 +332,7 @@ export default function CustomOrder() {
                     <span className="muted">{s.description || ''}</span>
                     <span className="price">{s.basePrice ? `+${money(s.basePrice)}` : 'Không tính phí'}</span>
                   </label>
-                ))}</StyleCarousel>}
+                ))}</Carousel>}
             </div>
           </section>
 
@@ -355,13 +341,15 @@ export default function CustomOrder() {
             <p className="hint" style={{ margin: '-4px 0 10px' }}>
               {opts && `Chọn tối đa ${opts.limits.maxTypes} loại, tổng không quá ${opts.limits.maxStemsTotal} cành.${c.stems ? ` Đang chọn ${c.lines.length} loại, ${c.stems} cành.` : ''}`}
             </p>
-            <div className="flower-grid" ref={flowersRef}>
-              {opts && (opts.flowers.length
-                ? opts.flowers.map((f) => (
-                  <FlowerTile key={f._id} f={f} value={stems[f._id] || 0} max={maxFor(f, opts.limits)} colorDot={colorDot} onSet={(v) => setFlower(f._id, v)} />
-                ))
-                : <p className="muted">Cửa hàng chưa có loại hoa nào.</p>)}
-            </div>
+            {opts && (opts.flowers.length
+              ? (
+                <Carousel count={opts.flowers.length} label="Loại hoa" className="flower-grid" scrollRef={flowersRef}>
+                  {opts.flowers.map((f) => (
+                    <FlowerTile key={f._id} f={f} value={stems[f._id] || 0} max={maxFor(f, opts.limits)} colorDot={colorDot} onSet={(v) => setFlower(f._id, v)} />
+                  ))}
+                </Carousel>
+              )
+              : <p className="muted">Cửa hàng chưa có loại hoa nào.</p>)}
           </section>
 
           <section className="panel" ref={noteRef} onFocusCapture={() => setNoteSeen(true)}>
@@ -374,14 +362,7 @@ export default function CustomOrder() {
 
           <section className="panel" ref={deliveryRef} onFocusCapture={() => setNoteSeen(true)}>
             <h3><span className="step-no">4</span>Giao hàng</h3>
-            <div className="row">
-              <div className="field"><label htmlFor="receiverName">Tên người nhận *</label><input id="receiverName" name="receiverName" required autoComplete="name" value={receiver.receiverName} onChange={setR('receiverName')} /></div>
-              <div className="field"><label htmlFor="receiverPhone">Số điện thoại *</label><input id="receiverPhone" name="receiverPhone" type="tel" required pattern="0[0-9]{9}" inputMode="tel" autoComplete="tel" title="10 số, bắt đầu bằng 0" value={receiver.receiverPhone} onChange={setR('receiverPhone')} /></div>
-            </div>
-            <div className="field">
-              <label htmlFor="shippingAddress">Địa chỉ giao hàng *</label>
-              <input id="shippingAddress" name="shippingAddress" required autoComplete="street-address" placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố" value={receiver.shippingAddress} onChange={setR('shippingAddress')} />
-            </div>
+            <AddressSection book={book} guest={!token} guestText="Đăng nhập để chọn địa chỉ giao hàng trong sổ địa chỉ của bạn." />
             <div className="row">
               <div className="field">
                 <label htmlFor="deliveryDate">Ngày giao *</label>

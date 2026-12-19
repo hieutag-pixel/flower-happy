@@ -717,3 +717,8 @@ a:focus-visible, button:focus-visible, [role="radio"]:focus-visible, input:focus
 .addr-change { flex: none; white-space: nowrap; align-self: center; }
 .coupon-hint { margin: -2px 0 6px; text-align: right; font-size: 13px; }
 
+/* Loại hoa: băng trượt 2 hàng x 4 cột (lưới 4x2), nút ‹ › lướt từng cột giống Kiểu dáng */
+.style-scroll.flower-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-template-columns: none; grid-auto-columns: calc((100% - 36px) / 4); gap: 12px; padding: 2px; }
+.style-scroll.flower-grid > .flower-tile { scroll-snap-align: start; }
+@media (max-width: 1000px) { .style-scroll.flower-grid { grid-template-columns: none; grid-auto-columns: calc((100% - 24px) / 3); } }
+@media (max-width: 600px) { .style-scroll.flower-grid { grid-template-columns: none; grid-auto-columns: calc((100% - 10px) / 2); gap: 10px; } }
