@@ -255,10 +255,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .footer h4 { color: #fff; font-size: 18px; }
 .footer .footer-logo { display: block; width: max-content; padding: 0; margin-bottom: 10px; opacity: 1; }
 .footer .footer-logo img { display: block; height: 96px; width: auto; }
-.footer .footer-brand p { margin: 0 0 14px; }
-.footer .footer-brand .pay-label { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #fff; letter-spacing: .04em; text-transform: uppercase; }
-.footer .pay-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.footer .pay-list li { padding: 4px 12px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; font-size: 13px; font-weight: 500; }
+.footer .footer-brand p { margin: 0; }
 .footer .cols { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.3fr; gap: 32px; }
 .footer a { display: block; padding: 3px 0; opacity: .85; }
 .footer a:hover { opacity: 1; }

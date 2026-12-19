@@ -10,12 +10,6 @@ export default function Footer() {
           <div className="footer-brand">
             <Link to={PATHS.home} className="footer-logo"><img src="/images/logotrang.png" alt="Flowers Happy" /></Link>
             <p>Tiệm hoa tươi gửi trọn yêu thương trong từng đoá hoa. Thiết kế theo yêu cầu, giao nhanh trong ngày.</p>
-            <p className="pay-label">Thanh toán</p>
-            <ul className="pay-list">
-              <li>COD</li>
-              <li>Chuyển khoản</li>
-              <li>VNPay</li>
-            </ul>
           </div>
           <div>
             <h4>Mua sắm</h4>
