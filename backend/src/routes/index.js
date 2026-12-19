@@ -21,6 +21,7 @@ const Color = require('../models/Color');
 const Discount = require('../models/Discount');
 const Post = require('../models/Post');
 
+const { toAbsolute } = require('../utils/assetUrl');
 const router = express.Router();
 const isAdmin = [protect, adminOnly];
 
@@ -162,7 +163,8 @@ const upload = multer({
 });
 router.post('/upload', isAdmin, upload.single('image'), (req, res) => {
   if (!req.file) throw new AppError('Chưa chọn ảnh');
-  res.status(201).json({ success: true, url: `/uploads/${req.file.filename}` });
+  // Trả link tuyệt đối (BASE_URL trong .env); lưu sản phẩm thì máy chủ tự đổi lại thành /uploads/...
+  res.status(201).json({ success: true, url: toAbsolute(`/uploads/${req.file.filename}`) });
 });
 
 module.exports = router;

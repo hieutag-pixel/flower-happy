@@ -9,6 +9,7 @@ const connectDB = require('./config/db');
 const migrate = require('./utils/migrate');
 const apiRoutes = require('./routes');
 const { notFound, errorHandler, REACT_UI, REACT_INDEX } = require('./middleware/errorHandler');
+const { absoluteImageUrls, baseUrl } = require('./utils/assetUrl');
 
 if (!process.env.JWT_SECRET) {
   console.error('❌ Thiếu JWT_SECRET trong file .env (xem .env.example)');
@@ -24,12 +25,15 @@ app.use((req, res, next) => {
   next();
 });
 
-// API
-app.use('/api', apiRoutes);
+// API. Đường dẫn ảnh trả ra là đường dẫn tuyệt đối theo BASE_URL trong .env
+app.use('/api', absoluteImageUrls, apiRoutes);
 app.use('/api', notFound);
 
 // Ảnh admin upload
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+// Ảnh có sẵn của shop (client/public/images). Bản build cũng có, nhưng khi chưa build (đang chạy dev)
+// link ảnh tuyệt đối trỏ về máy chủ này vẫn mở được
+app.use('/images', express.static(path.join(__dirname, '..', '..', 'client', 'public', 'images')));
 
 // ===== Giao diện React (thư mục client, "npm run build" trong client tạo client/dist) =====
 // client/dist có sẵn ảnh (chép từ client/public/images khi build), JS, CSS và index.html.
@@ -53,6 +57,7 @@ connectDB().then(async () => {
   const server = app.listen(PORT, () => {
     console.log(`🌸 Flower Happy đang chạy tại: http://localhost:${PORT}`);
     console.log(`   Trang quản trị:            http://localhost:${PORT}/admin/dang-nhap`);
+    console.log(`   Link ảnh trong API:        ${baseUrl()}/... (BASE_URL trong .env)`);
     if (!fs.existsSync(REACT_INDEX)) {
       console.warn('⚠️  Chưa có giao diện client/dist: chạy "npm run build" trong thư mục client (hoặc "npm run dev" trong client để mở http://localhost:5173)');
     }
