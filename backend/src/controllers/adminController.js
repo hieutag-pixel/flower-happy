@@ -4,6 +4,8 @@ const CustomOrder = require('../models/CustomOrder');
 const Product = require('../models/Product');
 const Discount = require('../models/Discount');
 const Review = require('../models/Review');
+const Cart = require('../models/Cart');
+const Address = require('../models/Address');
 const { AppError, asyncHandler, escapeRegex, getPaging } = require('../utils/helpers');
 
 // ===== Quản lý người dùng: xem, khoá, tìm kiếm, phân trang =====
@@ -29,6 +31,38 @@ exports.toggleUserStatus = asyncHandler(async (req, res) => {
   user.status = req.body.status !== undefined ? !!req.body.status : !user.status;
   await user.save();
   res.json({ success: true, message: user.status ? 'Đã mở khoá' : 'Đã khoá tài khoản', data: user });
+});
+
+// DELETE /api/admin/users/:id - Xoá hẳn tài khoản khách cùng mọi dữ liệu của khách:
+// giỏ hàng, sổ địa chỉ, đơn hàng (mua sẵn + theo yêu cầu), đánh giá. Không khôi phục được.
+// Khách còn đơn chưa xong (chưa hoàn thành, chưa huỷ) thì không cho xoá, phải xử lý đơn trước.
+exports.deleteUser = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.params.id);
+  if (!user) throw new AppError('Không tìm thấy người dùng', 404);
+  if (user._id.toString() === req.user._id.toString()) throw new AppError('Không thể tự xoá tài khoản của mình');
+  if (user.role === 'admin') throw new AppError('Không xoá được tài khoản quản trị');
+  const open = { user: user._id, status: { $nin: ['completed', 'cancelled'] } };
+  const [openShop, openCustom] = await Promise.all([Order.countDocuments(open), CustomOrder.countDocuments(open)]);
+  if (openShop + openCustom) {
+    throw new AppError(`Khách này còn ${openShop + openCustom} đơn chưa xong (chưa hoàn thành hoặc chưa huỷ). Hãy hoàn thành hoặc huỷ các đơn đó trước khi xoá tài khoản.`);
+  }
+  // Trả lại lượt dùng mã giảm giá của các đơn (không tính đơn đã huỷ, vì huỷ đã trả lượt rồi)
+  const used = await Order.aggregate([
+    { $match: { user: user._id, discount: { $ne: null }, status: { $ne: 'cancelled' } } },
+    { $group: { _id: '$discount', n: { $sum: 1 } } },
+  ]);
+  await Promise.all(used.map((u) => Discount.updateOne({ _id: u._id }, { $inc: { usedCount: -u.n } })));
+  const [orders, customOrders, reviews] = await Promise.all([
+    Order.deleteMany({ user: user._id }),
+    CustomOrder.deleteMany({ user: user._id }),
+    Review.deleteMany({ user: user._id }),
+    Cart.deleteMany({ user: user._id }),
+    Address.deleteMany({ user: user._id }),
+    Discount.updateMany({ assignedUsers: user._id }, { $pull: { assignedUsers: user._id } }),
+  ]);
+  await User.deleteOne({ _id: user._id });
+  const n = orders.deletedCount + customOrders.deletedCount;
+  res.json({ success: true, message: `Đã xoá tài khoản ${user.email}${n ? `, ${n} đơn hàng` : ''}${reviews.deletedCount ? `, ${reviews.deletedCount} đánh giá` : ''}` });
 });
 
 // ===== Báo cáo & thống kê =====

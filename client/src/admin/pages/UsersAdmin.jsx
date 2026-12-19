@@ -1,4 +1,4 @@
-// Người dùng: tìm, lọc vai trò, phân trang, khoá / mở khoá tài khoản khách
+// Người dùng: tìm, lọc vai trò, phân trang, khoá / mở khoá, xoá hẳn tài khoản khách
 import { useCallback, useEffect, useState } from 'react';
 import Pagination from '../../components/Pagination.jsx';
 import { fmtDate } from '../../lib/format.js';
@@ -29,15 +29,28 @@ export default function UsersAdmin() {
     catch (e) { toast(e.message, 'err'); }
   };
 
+  // Xoá hẳn: tài khoản cùng giỏ hàng, sổ địa chỉ, đơn hàng, đánh giá của khách. Không khôi phục được.
+  const remove = async (u) => {
+    const ok = await confirmDialog({
+      title: 'Xoá tài khoản',
+      message: `Xoá hẳn tài khoản ${u.fullName} (${u.email})?\nMọi đơn hàng, đánh giá, địa chỉ, giỏ hàng của khách này cũng bị xoá và không khôi phục được. Doanh thu trong thống kê sẽ giảm theo các đơn bị xoá.`,
+      okText: 'Xoá hẳn', danger: true,
+    });
+    if (!ok) return;
+    try { const r = await adminApi(`/admin/users/${u._id}`, { method: 'DELETE' }); toast(r.message); load(filters); }
+    catch (e) { toast(e.message, 'err'); }
+  };
+  const search = () => setFilters({ q, role, page: 1 });
+
   return (
     <>
       <div className="bar">
         <input className="grow" placeholder="Tìm tên, email, SĐT" aria-label="Tìm người dùng" value={q} onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && setFilters({ q, role, page: 1 })} />
+          onKeyDown={(e) => e.key === 'Enter' && search()} />
         <select aria-label="Vai trò" value={role} onChange={(e) => setRole(e.target.value)}>
           <option value="">Tất cả vai trò</option><option value="client">Khách hàng</option><option value="admin">Admin</option>
         </select>
-        <button type="button" className="btn btn-sm" onClick={() => setFilters({ q, role, page: 1 })}>Tìm</button>
+        <button type="button" className="btn btn-sm" onClick={() => search()}>Tìm</button>
       </div>
       <div className="panel table-wrap">
         {res && (
@@ -53,7 +66,14 @@ export default function UsersAdmin() {
                 <tr key={u._id}>
                   <td><b>{u.fullName}</b></td><td>{u.email}</td><td>{u.phone || ''}</td><td>{u.role}</td><td>{fmtDate(u.createdAt)}</td>
                   <td>{u.status ? <span className="status completed">Hoạt động</span> : <span className="status cancelled">Đã khoá</span>}</td>
-                  <td>{u.role !== 'admin' && <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(u)} aria-label={`${u.status ? 'Khoá' : 'Mở khoá'} tài khoản ${u.fullName}`}>{u.status ? 'Khoá' : 'Mở khoá'}</button>}</td>
+                  <td>
+                    {u.role !== 'admin' && (
+                        <>
+                          <button type="button" className="btn btn-outline btn-sm" onClick={() => toggle(u)} aria-label={`${u.status ? 'Khoá' : 'Mở khoá'} tài khoản ${u.fullName}`}>{u.status ? 'Khoá' : 'Mở khoá'}</button>{' '}
+                          <button type="button" className="btn btn-danger btn-sm" onClick={() => remove(u)} aria-label={`Xoá tài khoản ${u.fullName}`}>Xoá</button>
+                        </>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

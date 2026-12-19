@@ -144,6 +144,7 @@ router.get('/payments/vnpay/qr/:token', payment.vnpayQrParams); // IP mạng LAN
 // ---------- Quản trị ----------
 router.get('/admin/users', isAdmin, admin.listUsers);
 router.put('/admin/users/:id/status', isAdmin, admin.toggleUserStatus);
+router.delete('/admin/users/:id', isAdmin, admin.deleteUser);
 router.get('/admin/stats', isAdmin, admin.stats);
 router.get('/admin/reviews', isAdmin, admin.listReviews);
 router.put('/admin/reviews/:id/status', isAdmin, admin.toggleReviewStatus);
