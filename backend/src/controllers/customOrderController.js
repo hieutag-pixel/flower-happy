@@ -234,7 +234,8 @@ exports.adminUpdateStatus = asyncHandler(async (req, res) => {
   const { status, cancelReason, paymentStatus, adminNote, refundStatus } = req.body;
   if (paymentStatus && !['unpaid', 'paid'].includes(paymentStatus)) throw new AppError('Trạng thái thanh toán không hợp lệ');
   // Đơn đã huỷ thì không sửa trạng thái thanh toán nữa (chỉ còn đánh dấu hoàn tiền)
-  if (order.status !== 'cancelled' && ['unpaid', 'paid'].includes(paymentStatus)) order.paymentStatus = paymentStatus;
+  // Chỉ đơn chuyển khoản mới đánh dấu tay (COD: tự đã thanh toán khi Hoàn thành; VNPay: cổng thanh toán báo về)
+  if (order.status !== 'cancelled' && order.paymentMethod === 'BANKING' && ['unpaid', 'paid'].includes(paymentStatus)) order.paymentStatus = paymentStatus;
   if (status && status !== order.status) {
     if (!STATUS_VI[status]) throw new AppError('Trạng thái đơn không hợp lệ');
     if (!FLOW[order.status].includes(status)) throw new AppError(`Không thể chuyển từ "${STATUS_VI[order.status]}" sang "${STATUS_VI[status] || status}"`);

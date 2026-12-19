@@ -66,7 +66,6 @@ function People({ o, custom }) {
 }
 
 function ShopDetail({ o }) {
-  const done = o.status === 'completed';
   return (
     <>
       <p><span className={`status ${o.status}`}>{ORDER_STATUS[o.status]}</span> • Đặt lúc {fmtDateTime(o.createdAt)}</p>
@@ -86,15 +85,36 @@ function ShopDetail({ o }) {
       </p>
       <NextStatus next={NEXT[o.status]} labels={ORDER_STATUS} />
       <VnpayPaid o={o} />
-      {done
-        ? <p><b>Thanh toán:</b> {PAYMENT[o.paymentMethod]} – <span className="status completed">Đã thanh toán</span></p>
-        : o.status === 'cancelled' ? <RefundBox o={o} /> : <Check name="paid" label="Đã thanh toán" defaultChecked={o.paymentStatus === 'paid'} />}
+      <PaymentBox o={o} />
     </>
   );
 }
 
+// Trạng thái thanh toán trong hộp thoại đơn:
+// - Hoàn thành: luôn "Đã thanh toán" (COD thu tiền khi giao).
+// - COD: chưa có ô tick, tự thành "Đã thanh toán" khi chuyển đơn sang Hoàn thành.
+// - Chuyển khoản: admin tick "Đã thanh toán" khi đã nhận được tiền.
+// - VNPay: cổng thanh toán tự báo, admin không tick tay.
+function PaymentBox({ o }) {
+  if (o.status === 'cancelled') return <RefundBox o={o} />;
+  const paid = o.paymentStatus === 'paid';
+  const badge = <span className={`status ${paid ? 'completed' : 'pending'}`}>{paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</span>;
+  if (o.status === 'completed') return <p><b>Thanh toán:</b> {PAYMENT[o.paymentMethod]} – {badge}</p>;
+  if (o.paymentMethod === 'BANKING') {
+    return (
+      <>
+        <input type="hidden" name="paidField" value="1" />
+        <Check name="paid" label="Đã nhận tiền chuyển khoản (Đã thanh toán)" defaultChecked={paid} />
+      </>
+    );
+  }
+  const note = o.paymentMethod === 'VNPAY'
+    ? (paid ? 'Khách đã thanh toán qua VNPay.' : 'Đang chờ khách thanh toán qua VNPay.')
+    : 'Thu tiền khi giao, tự chuyển sang Đã thanh toán khi đơn Hoàn thành.';
+  return <p><b>Thanh toán:</b> {PAYMENT[o.paymentMethod]} – {badge} <span className="muted">{note}</span></p>;
+}
+
 function CustomDetail({ o }) {
-  const done = o.status === 'completed';
   const closed = ['completed', 'cancelled'].includes(o.status);
   return (
     <>
@@ -121,9 +141,7 @@ function CustomDetail({ o }) {
           </div>
         )}
       <VnpayPaid o={o} />
-      {done
-        ? <p><b>Thanh toán:</b> {PAYMENT[o.paymentMethod]} – <span className="status completed">Đã thanh toán</span></p>
-        : o.status === 'cancelled' ? <RefundBox o={o} /> : <Check name="paid" label="Đã thanh toán" defaultChecked={o.paymentStatus === 'paid'} />}
+      <PaymentBox o={o} />
     </>
   );
 }
@@ -159,14 +177,15 @@ export default function OrdersAdmin({ custom = false }) {
         submitText: 'Cập nhật',
         // Đơn đã hoàn thành: giao xong là đã thu tiền nên không còn gì để cập nhật
         onSubmit: closed ? null : async (f) => {
+          // Chỉ đơn chuyển khoản mới có ô "Đã thanh toán" (paidField); COD và VNPay không gửi trạng thái thanh toán
           const body = f.get('refundField')
             ? { refundStatus: f.get('refunded') ? 'done' : 'pending' }
-            : { paymentStatus: f.get('paid') ? 'paid' : 'unpaid' };
+            : f.get('paidField') ? { paymentStatus: f.get('paid') ? 'paid' : 'unpaid' } : {};
           if (custom && f.has('adminNote')) body.adminNote = f.get('adminNote') || '';
           if (f.get('status')) { body.status = f.get('status'); body.cancelReason = f.get('cancelReason'); }
           // Huỷ đơn không khôi phục được: hỏi lại trước khi gửi
           if (body.status === 'cancelled') {
-            const paid = o.paymentStatus === 'paid' || f.get('paid') ? ' Khách đã thanh toán nên đơn sẽ chuyển sang chờ hoàn tiền.' : '';
+            const paid = o.paymentStatus === 'paid' || (f.get('paidField') && f.get('paid')) ? ' Khách đã thanh toán nên đơn sẽ chuyển sang chờ hoàn tiền.' : '';
             const ok = await confirmDialog({ title: `Huỷ đơn ${o.code}`, message: `Huỷ đơn này? Hàng được cộng lại vào kho, không chuyển lại trạng thái được.${paid}`, okText: 'Huỷ đơn', cancelText: 'Không huỷ', danger: true });
             if (!ok) throw new Error('Chưa huỷ đơn');
           }

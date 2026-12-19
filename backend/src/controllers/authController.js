@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Address = require('../models/Address');
 const { AppError, asyncHandler, isPhone, passwordError } = require('../utils/helpers');
+const { sendWelcomeMail } = require('../utils/mailer');
 
 const signToken = (user) =>
   jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
@@ -17,6 +18,8 @@ exports.register = asyncHandler(async (req, res) => {
   const exists = await User.findOne({ email: String(email).toLowerCase() });
   if (exists) throw new AppError('Email đã được sử dụng');
   const user = await User.create({ fullName, email, password, phone, role: 'client' });
+  // Gửi mail chào mừng ở nền: mail lỗi (sai cấu hình, mất mạng) không làm hỏng việc đăng ký
+  sendWelcomeMail(user).catch((e) => console.warn(`⚠️  Chưa gửi được mail chào mừng tới ${user.email}: ${e.message}`));
   res.status(201).json({ success: true, message: 'Đăng ký thành công', token: signToken(user), data: user });
 });
 
