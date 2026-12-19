@@ -81,7 +81,7 @@ export default function AdminLayout() {
     <CountsContext.Provider value={countsCtx}>
       <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
         <div className="side-top">
-          <a href="/" className="side-logo"><img src="/images/logo-sm.png" alt="Flowers Happy - về trang web" /></a>
+          <a href="/" className="side-logo"><img src="/images/logotrang.png" alt="Flowers Happy - về trang web" /></a>
           <span className="side-current">{tab[2]}</span>
           <button type="button" className="side-toggle" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen((o) => !o)}>
             <Icon name={menuOpen ? 'close' : 'menu'} />

@@ -1,7 +1,7 @@
 /* ===== Trang quản trị ===== */
 body.admin { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; background: #faf6f1; }
 .sidebar { background: var(--brown-dark); color: #f5e6d8; padding: 18px 12px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
-.side-logo img { width: 130px; margin: 0 auto 18px; background: var(--cream); border-radius: 14px; padding: 6px; }
+.side-logo img { display: block; width: 150px; height: auto; margin: 4px auto 18px; } /* logo trắng trên nền nâu */
 #menu a { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; cursor: pointer; margin-bottom: 2px; font-weight: 500; }
 #menu a .ico { width: 18px; height: 18px; stroke-width: 1.5; opacity: .9; }
 #menu a:hover { background: rgba(255,255,255,.08); }
@@ -97,7 +97,7 @@ body.admin #root, body.admin-login #root { display: contents; }
 @media (max-width: 900px) {
   .sidebar { position: sticky; top: 0; z-index: 30; padding: 8px 12px; }
   .side-top { display: flex; align-items: center; gap: 10px; }
-  .side-logo img { width: 64px; margin: 0; padding: 3px; border-radius: 10px; }
+  .side-logo img { width: 72px; margin: 0; }
   .side-current { display: block; flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .side-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; background: none; color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 10px; font: inherit; cursor: pointer; }
   .side-toggle .ico { width: 20px; height: 20px; }
