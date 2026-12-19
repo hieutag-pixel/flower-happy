@@ -91,17 +91,46 @@ exports.stats = asyncHandler(async (req, res) => {
   ]);
   const countBy = (Model) => Model.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]);
 
-  const [shopRev, customRev, statusCount, customStatusCount, bestSellers, lowStock, totalUsers, totalProducts, activeDiscounts] = await Promise.all([
+  // Khách tiềm năng: tổng chi tiêu đơn hoàn thành (cả đơn chính và đơn theo yêu cầu) cao nhất
+  const spendBy = (Model) => Model.aggregate([
+    { $match: { status: 'completed', user: { $ne: null } } },
+    { $group: { _id: '$user', spent: { $sum: '$total' }, orders: { $sum: 1 }, lastOrder: { $max: '$createdAt' } } },
+  ]);
+  const latest = (Model) => Model.find().sort({ createdAt: -1 }).limit(6)
+    .select('code receiverName total status paymentMethod createdAt user').populate('user', 'fullName email').lean();
+
+  const [shopRev, customRev, statusCount, customStatusCount, bestSellers, totalUsers, totalProducts, activeDiscounts,
+    newShop, newCustom, newCustomers, shopSpend, customSpend] = await Promise.all([
     revenueBy(Order),
     revenueBy(CustomOrder),
     countBy(Order),
     countBy(CustomOrder),
     Product.find({ deleted: false }).sort({ sold: -1 }).limit(5).select('name thumbnail sold stock'),
-    Product.find({ deleted: false, stock: { $lte: 5 } }).sort({ stock: 1 }).limit(10).select('name thumbnail stock sold'),
     User.countDocuments({ role: 'client' }),
     Product.countDocuments({ deleted: false }),
     Discount.countDocuments({ status: true, endDate: { $gte: new Date() } }),
+    latest(Order),
+    latest(CustomOrder),
+    User.find({ role: 'client' }).sort({ createdAt: -1 }).limit(5).select('fullName email phone createdAt').lean(),
+    spendBy(Order),
+    spendBy(CustomOrder),
   ]);
+
+  // Đơn hàng mới: 6 đơn mới nhất của cả hai loại
+  const newOrders = [...newShop.map((o) => ({ ...o, type: 'shop' })), ...newCustom.map((o) => ({ ...o, type: 'custom' }))]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 6);
+  // Gộp chi tiêu theo khách, lấy 5 khách chi nhiều nhất
+  const spend = {};
+  [...shopSpend, ...customSpend].forEach((r) => {
+    const k = (spend[r._id] ||= { _id: r._id, spent: 0, orders: 0, lastOrder: r.lastOrder });
+    k.spent += r.spent; k.orders += r.orders;
+    if (r.lastOrder > k.lastOrder) k.lastOrder = r.lastOrder;
+  });
+  const top = Object.values(spend).sort((a, b) => b.spent - a.spent).slice(0, 5);
+  const people = await User.find({ _id: { $in: top.map((t) => t._id) }, role: 'client' }).select('fullName email phone').lean();
+  const potentialCustomers = top
+    .map((t) => ({ ...t, user: people.find((u) => String(u._id) === String(t._id)) }))
+    .filter((t) => t.user);
 
   // Gộp 2 loại đơn theo từng mốc thời gian (biểu đồ hiện tổng, tooltip tách riêng)
   const byKey = {};
@@ -134,7 +163,9 @@ exports.stats = asyncHandler(async (req, res) => {
       statusCount: Object.fromEntries(statusCount.map((s) => [s._id, s.count])),
       customStatusCount: Object.fromEntries(customStatusCount.map((s) => [s._id, s.count])),
       bestSellers,
-      lowStock,
+      newOrders,
+      newCustomers,
+      potentialCustomers,
     },
   });
 });
