@@ -21,6 +21,7 @@ export const ADMIN_TABS = [
   ['nguoi-dung', 'users', 'Người dùng', 'Người dùng', 'users'],
   ['danh-gia', 'reviews', 'Đánh giá', 'Đánh giá của khách', 'check'],
   ['bai-viet', 'posts', 'Bài viết', 'Bài viết', 'fileText'],
+  ['banner', 'banners', 'Banner', 'Banner trang chủ', 'image'],
 ];
 
 // Số đơn chờ xác nhận: trang đơn hàng gọi refresh() sau khi cập nhật đơn

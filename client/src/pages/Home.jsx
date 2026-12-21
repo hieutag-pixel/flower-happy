@@ -1,6 +1,7 @@
-// Trang chủ: banner, ưu đãi, chọn hoa theo dịp, bán chạy, hoa mới về, góc chia sẻ
+// Trang chủ: slider banner (admin cài ở mục Banner), ưu đãi, chọn hoa theo dịp, bán chạy, hoa mới về, góc chia sẻ
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import BannerSlider from '../components/BannerSlider.jsx';
 import Icon from '../components/Icon.jsx';
 import PostCard from '../components/PostCard.jsx';
 import ProductCard from '../components/ProductCard.jsx';
@@ -19,6 +20,7 @@ export default function Home() {
   useTitle('Hoa tươi giao nhanh');
   const [data, setData] = useState({ occasions: [], best: [], newest: [], posts: [] });
   const [error, setError] = useState('');
+  const [banners, setBanners] = useState(null); // null = đang tải
 
   useEffect(() => {
     let alive = true;
@@ -32,6 +34,8 @@ export default function Home() {
         if (alive) setData({ occasions: cats.data, best: best.data, newest: newest.data, posts: posts.data });
       })
       .catch((e) => { if (alive) setError(e.message); });
+    // Banner tải riêng: lỗi banner không làm hỏng phần còn lại của trang chủ
+    api('/banners').then((r) => { if (alive) setBanners(r.data); }).catch(() => { if (alive) setBanners([]); });
     return () => { alive = false; };
   }, []);
 
@@ -42,23 +46,7 @@ export default function Home() {
           Không tải được dữ liệu: {error}.<br />Kiểm tra server và MongoDB đã chạy, và đã chạy <b>npm run seed</b> chưa.
         </div>
       )}
-      <section className="hero">
-        <div className="container">
-          <div>
-            <p className="muted" style={{ letterSpacing: '.2em', textTransform: 'uppercase', fontSize: 13 }}>Tiệm hoa Flowers Happy</p>
-            <h1>Gửi trọn yêu thương<br />trong từng <em>đoá hoa</em></h1>
-            <p>Hoa tươi nhập mỗi sáng, thiết kế thủ công, giao tận tay trong 2 giờ. Bạn có thể tăng giảm số cành của mẫu có sẵn, hoặc tự chọn kiểu dáng và loại hoa theo ý mình.</p>
-            <div style={{ display: 'flex', gap: 12, marginTop: 24, flexWrap: 'wrap' }}>
-              <Link to={PATHS.products} className="btn">Mua hoa ngay</Link>
-              <Link to={PATHS.custom} className="btn btn-outline">Đặt hoa theo yêu cầu</Link>
-            </div>
-          </div>
-          <div className="hero-imgs">
-            <img src="/images/products/may-hong-nhe-nhang-1.jpg" alt="Bó hoa Mây Hồng Nhẹ Nhàng" fetchPriority="high" />
-            <img src="/images/products/vuon-nang-1.jpg" alt="Giỏ hoa Vườn Nắng" fetchPriority="high" />
-          </div>
-        </div>
-      </section>
+      <BannerSlider banners={banners} />
 
       <div className="container perks">
         {PERKS.map(([icon, title, sub]) => (

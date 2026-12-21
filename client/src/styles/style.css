@@ -90,6 +90,26 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .hero-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .hero-imgs img { border-radius: 200px 200px 16px 16px; aspect-ratio: 3/4; object-fit: cover; box-shadow: var(--shadow); }
 .hero-imgs img:nth-child(2) { margin-top: 48px; }
+
+/* ---------- Slider banner trang chủ (rộng bằng phần nội dung, ảnh 2400 x 1040, mỗi ảnh 3 giây) ---------- */
+.banner-slider { position: relative; margin-top: 24px; }
+.banner-track { position: relative; width: 100%; border-radius: 20px; overflow: hidden; background: var(--cream); box-shadow: var(--shadow); }
+.banner-slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; }
+.banner-slide.active { opacity: 1; visibility: visible; transition: opacity .6s ease; z-index: 1; }
+.banner-slide a, .banner-slide img { display: block; width: 100%; height: 100%; }
+.banner-slide img { object-fit: cover; }
+.banner-arrow { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: rgba(255, 250, 244, .85); color: var(--brown-dark); font-size: 28px; line-height: 1; cursor: pointer; box-shadow: var(--shadow);
+  opacity: 0; transition: opacity .2s ease; }
+.banner-arrow.prev { left: 16px; }
+.banner-arrow.next { right: 16px; }
+.banner-slider:hover .banner-arrow, .banner-arrow:focus-visible { opacity: 1; }
+.banner-dots { position: absolute; left: 50%; bottom: 14px; z-index: 2; transform: translateX(-50%); display: flex; gap: 8px; }
+.banner-dots button { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 999px; background: rgba(125, 58, 32, .3); cursor: pointer; transition: width .3s ease, background-color .3s ease; }
+.banner-dots button.active { width: 28px; background: var(--brown); }
+@media (hover: none) { .banner-arrow { opacity: 1; width: 36px; height: 36px; font-size: 22px; } }
+@media (max-width: 600px) { .banner-slider { margin-top: 16px; } .banner-track { border-radius: 14px; } .banner-arrow { display: none; } .banner-dots { bottom: 8px; } }
+@media (prefers-reduced-motion: reduce) { .banner-slide, .banner-slide.active, .banner-dots button { transition: none; } }
 .perks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 28px 0; }
 .perk { display: flex; gap: 12px; align-items: center; }
 .perk > span { width: 46px; height: 46px; border-radius: 50%; background: var(--cream); color: var(--brown); display: grid; place-items: center; flex-shrink: 0; }

@@ -20,6 +20,7 @@ const FlowerType = require('../models/FlowerType');
 const Color = require('../models/Color');
 const Discount = require('../models/Discount');
 const Post = require('../models/Post');
+const Banner = require('../models/Banner');
 
 const { toAbsolute } = require('../utils/assetUrl');
 const router = express.Router();
@@ -104,6 +105,15 @@ router.get('/posts/:id', optionalAuth, postCrud.detail);
 router.post('/posts', isAdmin, postCrud.create);
 router.put('/posts/:id', isAdmin, postCrud.update);
 router.delete('/posts/:id', isAdmin, postCrud.remove);
+
+// ---------- Banner trang chủ (3 banner cố định: admin chỉ sửa, không thêm / xoá) ----------
+const bannerCrud = crud(Banner, { searchField: 'title', defaultSort: { order: 1 } });
+router.get('/banners', optionalAuth, bannerCrud.list); // khách chỉ thấy banner đang hiện
+router.put('/banners/:id', isAdmin, (req, res, next) => {
+  req.body = { title: req.body.title, image: req.body.image, url: req.body.url, status: req.body.status }; // không cho đổi thứ tự qua form
+  Object.keys(req.body).forEach((k) => req.body[k] === undefined && delete req.body[k]);
+  next();
+}, bannerCrud.update);
 
 // ---------- Giỏ hàng ----------
 router.post('/cart/guest', cart.guestCart); // giỏ của khách chưa đăng nhập (chỉ tính giá, không lưu)

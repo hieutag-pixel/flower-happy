@@ -159,3 +159,12 @@ body.admin #root, body.admin-login #root { display: contents; }
 
 /* Bảng trống: câu báo nằm giữa */
 .empty-row { text-align: center; padding: 24px !important; }
+
+/* ---------- Banner trang chủ ---------- */
+.banner-admin { display: grid; gap: 16px; }
+.banner-card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px; }
+.banner-card img { width: 100%; aspect-ratio: 2400 / 1040; object-fit: cover; border-radius: 10px; display: block; }
+.banner-card-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.banner-card-info code { word-break: break-all; }
+.banner-preview { width: 100%; aspect-ratio: 2400 / 1040; object-fit: cover; border-radius: 10px; margin-bottom: 8px; display: block; }
+@media (max-width: 700px) { .banner-card { grid-template-columns: 1fr; } }

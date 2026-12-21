@@ -4,6 +4,7 @@ import '../styles/style.css';
 import './admin.css';
 import AdminLayout from './AdminLayout.jsx';
 import AdminLogin from './AdminLogin.jsx';
+import BannersAdmin from './pages/BannersAdmin.jsx';
 import { BaseFlowersAdmin, CategoriesAdmin, ColorsAdmin, DiscountsAdmin, FlowersAdmin, PostsAdmin } from './pages/Catalog.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import OrdersAdmin from './pages/OrdersAdmin.jsx';
@@ -30,6 +31,7 @@ export default function AdminApp() {
         <Route path="nguoi-dung" element={<UsersAdmin />} />
         <Route path="danh-gia" element={<ReviewsAdmin />} />
         <Route path="bai-viet" element={<PostsAdmin />} />
+        <Route path="banner" element={<BannersAdmin />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>

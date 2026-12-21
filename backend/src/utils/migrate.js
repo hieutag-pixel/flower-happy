@@ -2,6 +2,7 @@
 const Color = require('../models/Color');
 const Flower = require('../models/Flower');
 const FlowerType = require('../models/FlowerType');
+const Banner = require('../models/Banner');
 
 // Từ 08/12/2026 bảng Loại hoa không còn ô "tên loại hoa" nhập tay mà là mã hoa (bảng Hoa) + mã màu (bảng Màu sắc).
 // Loại hoa cũ:
@@ -39,10 +40,23 @@ async function migrateFlowerTypes() {
   await FlowerType.syncIndexes().catch((e) => console.warn('⚠️  Chưa tạo được chỉ mục hoa + màu:', e.message));
 }
 
+// Từ 21/12/2026 trang chủ có slider 3 banner: bảng Banner còn trống thì tạo 3 banner mặc định
+// (ảnh thiết kế sẵn trong client/public/images/banners). Đã có thì giữ nguyên ảnh admin đã đổi.
+async function ensureBanners() {
+  if (await Banner.estimatedDocumentCount()) return;
+  await Banner.insertMany(Banner.DEFAULTS);
+  console.log('   Đã tạo 3 banner mặc định cho trang chủ');
+}
+
 module.exports = async function migrate() {
   try {
     await migrateFlowerTypes();
   } catch (e) {
     console.error('⚠️  Lỗi khi chuyển dữ liệu loại hoa:', e.message);
+  }
+  try {
+    await ensureBanners();
+  } catch (e) {
+    console.error('⚠️  Lỗi khi tạo banner mặc định:', e.message);
   }
 };
