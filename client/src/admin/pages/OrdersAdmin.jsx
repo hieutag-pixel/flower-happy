@@ -13,16 +13,17 @@ import { Check, Modal, usePageReady } from '../ui.jsx';
 const NEXT = { pending: ['confirmed', 'cancelled'], confirmed: ['shipping', 'cancelled'], shipping: ['completed', 'cancelled'], completed: [], cancelled: [] };
 const NEXT_CUSTOM = { pending: ['confirmed', 'cancelled'], confirmed: ['making', 'cancelled'], making: ['shipping', 'cancelled'], shipping: ['completed', 'cancelled'], completed: [], cancelled: [] };
 
-// Chọn trạng thái kế tiếp; chỉ hiện ô "Lý do huỷ" khi chọn "Đã huỷ"
-function NextStatus({ next, labels }) {
+// Chọn trạng thái kế tiếp; chỉ hiện ô "Lý do huỷ" khi chọn "Đã huỷ".
+// Có current (đơn theo yêu cầu): ô tên "Trạng thái", lựa chọn đầu là trạng thái hiện tại của đơn (giá trị rỗng = không đổi)
+function NextStatus({ next, labels, current }) {
   const [value, setValue] = useState('');
   if (!next.length) return null;
   return (
     <div className="row">
       <div className="field">
-        <label htmlFor="md-status">Chuyển trạng thái</label>
+        <label htmlFor="md-status">{current ? 'Trạng thái' : 'Chuyển trạng thái'}</label>
         <select id="md-status" name="status" value={value} onChange={(e) => setValue(e.target.value)}>
-          <option value="">-- Giữ nguyên --</option>
+          <option value="">{current ? labels[current] : '-- Giữ nguyên --'}</option>
           {next.map((s) => <option key={s} value={s}>{labels[s]}</option>)}
         </select>
       </div>
@@ -131,7 +132,7 @@ function CustomDetail({ o }) {
         ))}
       </tbody></table>
       <p style={{ textAlign: 'right' }}>Kiểu dáng {money(o.stylePrice)} + Hoa {money(o.flowerTotal)} + Ship {money(o.shippingFee)}<br /><b className="price">Tổng: {money(o.total)}</b></p>
-      <NextStatus next={NEXT_CUSTOM[o.status]} labels={CUSTOM_STATUS} />
+      <NextStatus next={NEXT_CUSTOM[o.status]} labels={CUSTOM_STATUS} current={o.status} />
       {closed
         ? (o.adminNote && <p><b>Lời nhắn cho khách:</b> {o.adminNote}</p>)
         : (
