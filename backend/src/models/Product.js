@@ -58,7 +58,7 @@ const productSchema = new mongoose.Schema(
       validate: { validator: Number.isInteger, message: 'Tồn kho phải là số nguyên' },
     },
     sold: { type: Number, default: 0 }, // đã bán (phục vụ thống kê bán chạy)
-    thumbnail: { type: String }, // ảnh đại diện
+    // Ảnh đại diện KHÔNG lưu riêng: lấy ảnh chính trong images (xem trường ảo thumbnail bên dưới)
     images: [imageSchema],
     components: [componentSchema],
     status: { type: Boolean, default: true }, // true = hiển thị, false = ẩn
@@ -70,6 +70,37 @@ const productSchema = new mongoose.Schema(
 // Giá bán thực tế
 productSchema.virtual('price').get(function () {
   return this.salePrice != null && this.salePrice < this.originalPrice ? this.salePrice : this.originalPrice;
+});
+
+// Ảnh đại diện = ảnh có isMain trong images (chưa chọn thì lấy ảnh đầu). Trường ảo, không lưu vào DB,
+// để không lưu cùng một ảnh hai lần (bảng ẢNH SẢN PHẨM đã có cột "là ảnh chính").
+const mainImageUrl = (images) => {
+  const list = Array.isArray(images) ? images.filter((i) => i && i.url) : [];
+  const main = list.find((i) => i.isMain) || list[0];
+  return main ? main.url : '';
+};
+productSchema.virtual('thumbnail').get(function () {
+  return mainImageUrl(this.images);
+});
+productSchema.statics.mainImageUrl = mainImageUrl; // dùng cho dữ liệu .lean()
+// Cùng phép tính cho Product.aggregate (aggregate không có trường ảo)
+productSchema.statics.thumbnailExpr = {
+  $let: {
+    vars: { imgs: { $ifNull: ['$images', []] } },
+    in: {
+      $ifNull: [
+        { $arrayElemAt: [{ $map: { input: { $filter: { input: '$$imgs', cond: { $eq: ['$$this.isMain', true] } } }, in: '$$this.url' } }, 0] },
+        { $ifNull: [{ $arrayElemAt: ['$$imgs.url', 0] }, ''] },
+      ],
+    },
+  },
+};
+
+// Luôn có đúng một ảnh chính khi sản phẩm có ảnh
+productSchema.pre('validate', function () {
+  if (!this.images || !this.images.length) return;
+  const idx = Math.max(this.images.findIndex((i) => i.isMain), 0);
+  this.images.forEach((img, i) => { img.isMain = i === idx; });
 });
 
 productSchema.index({ name: 'text', description: 'text' });

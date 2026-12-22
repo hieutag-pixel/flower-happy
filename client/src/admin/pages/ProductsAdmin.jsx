@@ -25,6 +25,12 @@ const newRow = (c = {}) => {
 // gửi đi qua các ô ẩn / ô có tên lặp lại (img, cf, cs, cmin, cmax, cw) để hộp thoại đọc bằng FormData.
 function ProductForm({ p, cats, flowers }) {
   const [images, setImages] = useState(p.images.map((i) => i.url));
+  // Vị trí ảnh chính (ảnh đại diện của sản phẩm). Sản phẩm cũ chưa đánh dấu thì là ảnh đầu
+  const [main, setMain] = useState(() => Math.max(p.images.findIndex((i) => i.isMain), 0));
+  const removeImage = (k) => {
+    setImages((l) => l.filter((_, i) => i !== k));
+    setMain((m) => (k === m ? 0 : k < m ? m - 1 : m));
+  };
   const [url, setUrl] = useState('');
   const [rows, setRows] = useState(p.components.map(newRow));
   const catIds = p.categories.map((c) => c._id || c);
@@ -57,16 +63,20 @@ function ProductForm({ p, cats, flowers }) {
         </div>
       </div>
       <div className="field">
-        <label htmlFor="pf-url">Ảnh (ảnh đầu tiên là ảnh chính)</label>
+        <label htmlFor="pf-url">Ảnh (bấm "Đặt làm ảnh chính" để chọn ảnh đại diện)</label>
         <div className="img-list">
           {images.map((u, i) => (
-            <div key={u + i}>
+            <div key={u + i} className={i === main ? 'is-main' : ''}>
               <img src={u} alt="" />
               <input type="hidden" name="img" value={u} />
-              <button type="button" aria-label="Bỏ ảnh" onClick={() => setImages((l) => l.filter((_, k) => k !== i))}>×</button>
+              <button type="button" aria-label="Bỏ ảnh" onClick={() => removeImage(i)}>×</button>
+              {i === main
+                ? <span className="img-main-tag">Ảnh chính</span>
+                : <button type="button" className="img-main-btn" onClick={() => setMain(i)}>Đặt làm ảnh chính</button>}
             </div>
           ))}
         </div>
+        <input type="hidden" name="imgMain" value={main} />
         <div style={{ display: 'flex', gap: 8 }}>
           <input id="pf-url" placeholder="Dán đường dẫn ảnh, ví dụ /images/products/kisses-1.jpg" value={url} onChange={(e) => setUrl(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addUrl(); } }} />
@@ -141,11 +151,13 @@ export default function ProductsAdmin() {
           }));
           const bad = comps.find((c) => c.adjustable && (c.minStems > c.stems || c.stems > c.maxStems));
           if (bad) throw new Error('Số cành mặc định phải nằm trong khoảng Min – Max cành');
-          const images = n('img');
+          // Ảnh kèm cờ ảnh chính. Ảnh đại diện không gửi riêng: máy chủ lấy ảnh chính
+          const mainIdx = Number(f.get('imgMain')) || 0;
+          const images = n('img').map((u, i) => ({ url: u, isMain: i === mainIdx }));
           const body = {
             name: f.get('name'), originalPrice: Number(f.get('originalPrice')), salePrice: f.get('salePrice') ? Number(f.get('salePrice')) : null,
             stock: Number(f.get('stock')), status: !!f.get('status'), description: f.get('description'),
-            categories: n('cat'), images, thumbnail: images[0] || '', components: comps,
+            categories: n('cat'), images, components: comps,
           };
           await adminApi(id ? `/products/${id}` : '/products', { method: id ? 'PUT' : 'POST', body });
           toast(id ? 'Đã cập nhật sản phẩm' : 'Đã thêm sản phẩm');

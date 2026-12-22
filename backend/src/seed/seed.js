@@ -63,7 +63,6 @@ const IMG = (f) => `/images/products/${f}`;
         salePrice: p.salePrice || null,
         stock: p.stock,
         sold: 0,
-        thumbnail: IMG(p.images[0]),
         images: p.images.map((f, i) => ({ url: IMG(f), isMain: i === 0 })),
         categories: p.categories.map((s) => catBySlug[s]).filter(Boolean),
         components: p.components.map(([name, stems, adjustable, min, max]) => ({

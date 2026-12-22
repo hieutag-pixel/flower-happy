@@ -3,7 +3,8 @@ const Product = require('../models/Product');
 const { AppError, asyncHandler } = require('../utils/helpers');
 
 // Thông tin sản phẩm cần lấy kèm khi tính giá (thành phần + giá mỗi cành của loại hoa)
-const PRODUCT_FIELDS = 'name slug thumbnail originalPrice salePrice stock status deleted components';
+// images để tính ảnh đại diện (trường ảo thumbnail = ảnh chính)
+const PRODUCT_FIELDS = 'name slug images originalPrice salePrice stock status deleted components';
 const FLOWER_POPULATE = { path: 'components.flowerType', select: 'name pricePerStem' };
 
 // Tính các loại hoa đã chỉnh số cành + tiền chênh lệch.

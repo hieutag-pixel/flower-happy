@@ -115,7 +115,7 @@ export default function ProductDetail() {
         if (!alive) return;
         const product = { ...res.data, components: res.data.components.filter((c) => c.flowerType) };
         setStems(Object.fromEntries(product.components.map((c) => [c.flowerType._id, c.stems])));
-        setMainImg(0);
+        setMainImg(Math.max((product.images || []).findIndex((i) => i.isMain), 0)); // mở đúng ảnh chính
         setQty('1');
         setState({ loading: false, error: '', product, rating: res.rating, related: res.related || [] });
       })

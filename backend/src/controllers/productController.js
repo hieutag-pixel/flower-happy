@@ -64,7 +64,7 @@ exports.list = asyncHandler(async (req, res) => {
 
   const pipeline = [
     { $match: filter },
-    { $addFields: { effectivePrice: priceExpr } },
+    { $addFields: { effectivePrice: priceExpr, thumbnail: Product.thumbnailExpr } }, // thumbnail = ảnh chính
     { $sort: sortMap[sort] || sortMap.newest },
     { $facet: { items: [{ $skip: skip }, { $limit: limit }], total: [{ $count: 'n' }] } },
   ];
@@ -108,7 +108,7 @@ exports.detail = asyncHandler(async (req, res) => {
     deleted: false,
   })
     .limit(4)
-    .select('name slug thumbnail originalPrice salePrice stock sold');
+    .select('name slug images originalPrice salePrice stock sold'); // thumbnail là trường ảo tính từ images
 
   res.json({
     success: true,
@@ -120,15 +120,20 @@ exports.detail = asyncHandler(async (req, res) => {
 
 // Chuẩn hoá dữ liệu admin gửi lên
 const pickBody = (body) => {
-  const fields = ['name', 'description', 'originalPrice', 'salePrice', 'stock', 'thumbnail', 'images', 'categories', 'components', 'status'];
+  const fields = ['name', 'description', 'originalPrice', 'salePrice', 'stock', 'images', 'categories', 'components', 'status'];
   const data = {};
   fields.forEach((f) => {
     if (body[f] !== undefined) data[f] = body[f];
   });
   if (data.salePrice === '' || data.salePrice === 0) data.salePrice = null;
+  // Ảnh: chuỗi đường dẫn hoặc { url, isMain }. Chỉ một ảnh chính; không chọn thì ảnh đầu là ảnh chính
   if (Array.isArray(data.images)) {
-    data.images = data.images.filter(Boolean).map((img, i) => (typeof img === 'string' ? { url: img, isMain: i === 0 } : img));
-    if (!data.thumbnail && data.images[0]) data.thumbnail = data.images[0].url;
+    data.images = data.images
+      .filter(Boolean)
+      .map((img) => (typeof img === 'string' ? { url: img, isMain: false } : { url: img.url, isMain: !!img.isMain }))
+      .filter((img) => typeof img.url === 'string' && img.url.trim());
+    const main = Math.max(data.images.findIndex((img) => img.isMain), 0);
+    data.images.forEach((img, i) => { img.isMain = i === main; });
   }
   // Thành phần: số cành mặc định + min/max + cho tăng giảm. Bỏ trống min/max thì dùng giá trị mặc định của model
   if (Array.isArray(data.components)) {

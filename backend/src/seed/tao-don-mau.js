@@ -146,7 +146,7 @@ async function main() {
       };
       if (!custom) {
         const items = pickMany(products, weighted([[1, 60], [2, 30], [3, 10]])).map((p) => ({
-          product: p._id, name: p.name, thumbnail: p.thumbnail, price: priceOf(p), stemChanges: [], adjustAmount: 0,
+          product: p._id, name: p.name, thumbnail: Product.mainImageUrl(p.images), price: priceOf(p), stemChanges: [], adjustAmount: 0,
           quantity: weighted([[1, 80], [2, 20]]),
         }));
         const subTotal = items.reduce((s, it) => s + it.price * it.quantity, 0);

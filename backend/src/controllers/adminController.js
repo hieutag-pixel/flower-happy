@@ -105,7 +105,7 @@ exports.stats = asyncHandler(async (req, res) => {
     revenueBy(CustomOrder),
     countBy(Order),
     countBy(CustomOrder),
-    Product.find({ deleted: false }).sort({ sold: -1 }).limit(5).select('name thumbnail sold stock'),
+    Product.find({ deleted: false }).sort({ sold: -1 }).limit(5).select('name images sold stock'), // thumbnail: trường ảo từ ảnh chính
     User.countDocuments({ role: 'client' }),
     Product.countDocuments({ deleted: false }),
     Discount.countDocuments({ status: true, endDate: { $gte: new Date() } }),
